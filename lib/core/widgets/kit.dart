@@ -937,6 +937,8 @@ class AppSearchField extends StatelessWidget {
     style: AppText.body,
     backgroundColor: AppColors.fillTertiary,
     itemColor: AppColors.secondaryLabel,
+    prefixIcon: const Icon(AppIcons.search),
+    suffixIcon: const Icon(AppIcons.clear),
     borderRadius: BorderRadius.circular(10),
     padding: const EdgeInsetsDirectional.fromSTEB(6, 9, 6, 9),
     onChanged: onChanged,
@@ -1035,7 +1037,7 @@ class AppSelectTile<T> extends StatelessWidget {
             ? const TextStyle(color: AppColors.tertiaryLabel)
             : null,
       ),
-      suffix: const Icon(CupertinoIcons.chevron_up_chevron_down, size: 15),
+      suffix: const Icon(AppIcons.upDown, size: 15),
       chevron: false,
       onPress: onChanged == null
           ? null
