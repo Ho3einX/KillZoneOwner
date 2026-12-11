@@ -1,12 +1,14 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/l10n/fa.dart';
+import '../../../core/router/app_shell.dart' show AppLogo;
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/form_errors.dart';
 import '../../../core/widgets/state_views.dart';
@@ -69,91 +71,119 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     final auth = ref.watch(authControllerProvider);
     final notice = auth is AuthSignedOut ? auth.message : null;
-    return FScaffold(
-      child: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: AutofillGroup(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const _Logo(),
-                    const SizedBox(height: 24),
-                    Text(
-                      S.loginTitle,
-                      textAlign: TextAlign.center,
-                      style: t.typography.body.xl2.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
+    return AuthScaffold(
+      child: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Center(child: AppLogo()),
+            const SizedBox(height: 22),
+            Text(
+              S.loginTitle,
+              textAlign: TextAlign.center,
+              style: AppText.title1,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              S.loginSubtitle,
+              textAlign: TextAlign.center,
+              style: AppText.subheadline.copyWith(
+                color: AppColors.secondaryLabel,
+                height: 1.7,
+              ),
+            ),
+            const SizedBox(height: 28),
+            if (_errors.general != null)
+              ErrorBanner(_errors.general!)
+            else if (notice != null)
+              ErrorBanner(notice),
+            AppTextField(
+              controller: _username,
+              label: S.username,
+              hint: S.usernameHint,
+              ltr: true,
+              autocorrect: false,
+              prefixIcon: AppIcons.user,
+              autofillHints: const [AutofillHints.username],
+              textInputAction: TextInputAction.next,
+              error: _errors['username'],
+            ),
+            const SizedBox(height: 14),
+            AppTextField.password(
+              controller: _password,
+              label: S.password,
+              textInputAction: TextInputAction.done,
+              onSubmit: (_) => _submit(),
+              error: _errors['password'],
+            ),
+            const SizedBox(height: 24),
+            LoadingButton(
+              label: _busy ? S.loggingIn : S.login,
+              loading: _busy,
+              onPress: _submit,
+            ),
+            const SizedBox(height: 22),
+            Text(
+              S.noRecoveryNote,
+              textAlign: TextAlign.center,
+              style: AppText.footnote.copyWith(height: 1.8),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              AppConfig.normalizedBaseUrl,
+              textAlign: TextAlign.center,
+              textDirection: TextDirection.ltr,
+              style: AppText.caption2.copyWith(color: AppColors.tertiaryLabel),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Full-screen layout for sign-in style pages: content centred vertically
+/// when there is room, scrollable and lifted above the keyboard when not.
+class AuthScaffold extends StatelessWidget {
+  const AuthScaffold({super.key, required this.child, this.maxWidth = 400});
+
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: AppTheme.overlayStyle,
+      child: ColoredBox(
+        color: AppColors.background,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: mq.viewInsets.bottom),
+          child: SafeArea(
+            child: LayoutBuilder(
+              builder: (context, constraints) => SingleChildScrollView(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 20,
+                ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: (constraints.maxHeight - 40).clamp(
+                      0,
+                      double.infinity,
                     ),
-                    const SizedBox(height: 8),
-                    Text(
-                      S.loginSubtitle,
-                      textAlign: TextAlign.center,
-                      style: t.typography.body.sm.copyWith(
-                        color: t.colors.mutedForeground,
-                        height: 1.7,
-                      ),
+                  ),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(maxWidth: maxWidth),
+                      child: child,
                     ),
-                    const SizedBox(height: 28),
-                    if (_errors.general != null)
-                      ErrorBanner(_errors.general!)
-                    else if (notice != null)
-                      ErrorBanner(notice),
-                    FTextField(
-                      control: FTextFieldControl.managed(controller: _username),
-                      label: const Text(S.username),
-                      hint: S.usernameHint,
-                      textDirection: TextDirection.ltr,
-                      autocorrect: false,
-                      enableSuggestions: false,
-                      autofillHints: const [AutofillHints.username],
-                      textInputAction: TextInputAction.next,
-                      error: _errors['username'] == null
-                          ? null
-                          : Text(_errors['username']!),
-                    ),
-                    const SizedBox(height: 14),
-                    FTextField.password(
-                      control: FTextFieldControl.managed(controller: _password),
-                      label: const Text(S.password),
-                      textInputAction: TextInputAction.done,
-                      onSubmit: (_) => _submit(),
-                      error: _errors['password'] == null
-                          ? null
-                          : Text(_errors['password']!),
-                    ),
-                    const SizedBox(height: 22),
-                    LoadingButton(
-                      label: _busy ? S.loggingIn : S.login,
-                      loading: _busy,
-                      onPress: _submit,
-                    ),
-                    const SizedBox(height: 22),
-                    Text(
-                      S.noRecoveryNote,
-                      textAlign: TextAlign.center,
-                      style: t.typography.body.xs2.copyWith(
-                        color: t.colors.mutedForeground,
-                        height: 1.8,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      AppConfig.normalizedBaseUrl,
-                      textAlign: TextAlign.center,
-                      textDirection: TextDirection.ltr,
-                      style: t.typography.body.xs3.copyWith(
-                        color: t.colors.mutedForeground.withValues(alpha: 0.6),
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ),
@@ -164,34 +194,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-class _Logo extends StatelessWidget {
-  const _Logo();
-
-  @override
-  Widget build(BuildContext context) => Center(
-    child: Container(
-      width: 76,
-      height: 76,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(22),
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF3D9BFF), AppColors.blue, Color(0xFF0050C8)],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.blue.withValues(alpha: 0.35),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
-      child: const Icon(FLucideIcons.crown, size: 36, color: Color(0xFFFFFFFF)),
-    ),
-  );
-}
-
 /// Shown while restoring the stored session, or when that failed offline.
 class SplashScreen extends ConsumerWidget {
   const SplashScreen({super.key});
@@ -199,7 +201,8 @@ class SplashScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = ref.watch(authControllerProvider);
-    return FScaffold(
+    return ColoredBox(
+      color: AppColors.background,
       child: Center(
         child: auth is AuthBootFailed
             ? Column(
@@ -210,8 +213,8 @@ class SplashScreen extends ConsumerWidget {
                     onRetry: () =>
                         ref.read(authControllerProvider.notifier).restore(),
                   ),
-                  FButton(
-                    variant: FButtonVariant.ghost,
+                  AppButton(
+                    variant: AppButtonVariant.ghost,
                     mainAxisSize: MainAxisSize.min,
                     onPress: () =>
                         ref.read(authControllerProvider.notifier).logout(),
@@ -221,7 +224,11 @@ class SplashScreen extends ConsumerWidget {
               )
             : const Column(
                 mainAxisSize: MainAxisSize.min,
-                children: [_Logo(), SizedBox(height: 28), FCircularProgress()],
+                children: [
+                  AppLogo(),
+                  SizedBox(height: 32),
+                  Spinner(radius: 11),
+                ],
               ),
       ),
     );

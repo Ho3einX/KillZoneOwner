@@ -1,6 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
@@ -8,6 +7,7 @@ import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -26,6 +26,7 @@ class SeasonsScreen extends ConsumerWidget {
     return AppPage(
       title: S.seasonsTitle,
       nested: true,
+      maxWidth: 980,
       onRefresh: () => ref.refresh(seasonConfigProvider.future),
       child: AsyncBody(
         value: value,
@@ -148,129 +149,151 @@ class _SeasonBodyState extends ConsumerState<_SeasonBody> {
   @override
   Widget build(BuildContext context) {
     final c = widget.config;
-    final t = context.theme;
     final total = c.startsAt != null && c.endsAt != null
         ? c.endsAt!.difference(c.startsAt!).inSeconds
         : 0;
     final progress = total <= 0
         ? 0.0
         : (1 - c.secondsRemaining / total).clamp(0.0, 1.0);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        FCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final hero = Container(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(Insets.cardRadius + 4),
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF3B2A63), Color(0xFF21183A), AppColors.cell],
+          stops: [0, 0.55, 1],
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  const Icon(FLucideIcons.trophy, color: AppColors.orange),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      PersianFormat.digits(c.name),
-                      style: t.typography.body.lg.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  StatusPill(
-                    Labels.seasonStatus(c.status),
-                    tone: c.status == 'active' ? Tone.success : Tone.neutral,
-                  ),
-                ],
-              ),
-              const Gap(14),
-              FDeterminateProgress(value: progress),
-              const Gap(8),
-              Text(
-                '${S.seasonRemaining}: ${PersianFormat.duration(c.secondsRemaining)}',
-                style: t.typography.body.xs.copyWith(
-                  color: t.colors.mutedForeground,
+              const Icon(AppIcons.trophy, color: AppColors.yellow, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  PersianFormat.digits(c.name),
+                  style: AppText.title2,
                 ),
               ),
+              StatusPill(
+                Labels.seasonStatus(c.status),
+                tone: c.status == 'active' ? Tone.success : Tone.neutral,
+              ),
             ],
           ),
-        ),
-        const SectionTitle(S.seasonCurrent),
-        FTileGroup(
-          children: [
-            infoTile(
-              context,
-              label: S.seasonNumber,
-              value: PersianFormat.number(c.number),
-            ),
-            infoTile(
-              context,
-              label: S.seasonStarts,
-              value: PersianFormat.dateTime(c.startsAt),
-            ),
-            infoTile(
-              context,
-              label: S.seasonEnds,
-              value: PersianFormat.dateTime(c.endsAt),
-            ),
-            if (c.archivedAt != null)
-              infoTile(
-                context,
-                label: S.seasonArchivedAt,
-                value: PersianFormat.dateTime(c.archivedAt),
-              ),
-            infoTile(context, label: S.seasonRule, value: S.seasonRuleValue),
-          ],
-        ),
-        const SectionTitle(S.seasonConfig),
-        if (_errors.general != null) ErrorBanner(_errors.general!),
-        AppTextField(
-          controller: _length,
-          label: S.seasonLength,
-          hint: S.seasonLengthHint,
-          keyboardType: TextInputType.number,
-          ltr: true,
-          error: _errors['length_days'],
-        ),
-        const Gap(12),
-        FCard(
-          child: Column(
+          const Gap(18),
+          ProgressBar(value: progress, color: AppColors.purple, height: 8),
+          const Gap(10),
+          Row(
             children: [
-              FSwitch(
-                label: const Text(S.seasonAutoRollover),
-                description: const Text(S.seasonAutoRolloverDesc),
-                value: _auto,
-                onChange: (v) => setState(() => _auto = v),
+              Expanded(
+                child: Text(
+                  '${S.seasonRemaining}: ${PersianFormat.duration(c.secondsRemaining)}',
+                  style: AppText.footnote.copyWith(color: AppColors.label),
+                ),
               ),
-              const Gap(14),
-              FSwitch(
-                label: const Text(S.seasonApplyCurrent),
-                description: const Text(S.seasonApplyCurrentDesc),
-                value: _applyCurrent,
-                onChange: (v) => setState(() => _applyCurrent = v),
+              Text(
+                '٪${PersianFormat.number((progress * 100).round())}',
+                style: AppText.footnote.copyWith(fontWeight: FontWeight.w700),
               ),
             ],
           ),
-        ),
-        const Gap(16),
-        LoadingButton(
-          label: S.saveChanges,
-          loading: _saving,
-          onPress: _saveConfig,
-        ),
-        const SectionTitle(S.seasonRollover),
-        FAlert(
-          variant: FAlertVariant.destructive,
-          icon: const Icon(FLucideIcons.triangleAlert),
-          title: const Text(S.seasonRollover),
-          subtitle: const Text(S.seasonRolloverBody),
-        ),
-        const Gap(12),
-        LoadingButton(
-          label: S.seasonRollover,
-          icon: FLucideIcons.rotateCcw,
-          variant: FButtonVariant.destructive,
-          loading: _rolling,
-          onPress: c.status == 'active' ? _rollover : null,
-        ),
-      ],
+        ],
+      ),
     );
+
+    final info = [
+      hero,
+      const Gap(Insets.section),
+      AppSection(
+        label: const Text(S.seasonCurrent),
+        children: [
+          infoTile(
+            context,
+            label: S.seasonNumber,
+            value: PersianFormat.number(c.number),
+          ),
+          infoTile(
+            context,
+            label: S.seasonStarts,
+            value: PersianFormat.dateTime(c.startsAt),
+          ),
+          infoTile(
+            context,
+            label: S.seasonEnds,
+            value: PersianFormat.dateTime(c.endsAt),
+          ),
+          if (c.archivedAt != null)
+            infoTile(
+              context,
+              label: S.seasonArchivedAt,
+              value: PersianFormat.dateTime(c.archivedAt),
+            ),
+          infoTile(context, label: S.seasonRule, value: S.seasonRuleValue),
+        ],
+      ),
+    ];
+
+    final config = [
+      Padding(
+        padding: const EdgeInsetsDirectional.only(start: 16, bottom: 7),
+        child: Text(
+          S.seasonConfig,
+          style: AppText.footnote.copyWith(fontWeight: FontWeight.w500),
+        ),
+      ),
+      if (_errors.general != null) ErrorBanner(_errors.general!),
+      AppTextField(
+        controller: _length,
+        label: S.seasonLength,
+        hint: S.seasonLengthHint,
+        keyboardType: TextInputType.number,
+        ltr: true,
+        error: _errors['length_days'],
+      ),
+      const Gap(16),
+      AppSection(
+        margin: const EdgeInsets.only(bottom: 16),
+        children: [
+          SwitchTile(
+            label: const Text(S.seasonAutoRollover),
+            description: const Text(S.seasonAutoRolloverDesc),
+            value: _auto,
+            onChange: (v) => setState(() => _auto = v),
+          ),
+          SwitchTile(
+            label: const Text(S.seasonApplyCurrent),
+            description: const Text(S.seasonApplyCurrentDesc),
+            value: _applyCurrent,
+            onChange: (v) => setState(() => _applyCurrent = v),
+          ),
+        ],
+      ),
+      LoadingButton(
+        label: S.saveChanges,
+        loading: _saving,
+        onPress: _saveConfig,
+      ),
+      const Gap(Insets.section + 8),
+      const AppBanner(
+        tone: Tone.danger,
+        title: Text(S.seasonRollover),
+        subtitle: Text(S.seasonRolloverBody),
+      ),
+      const Gap(12),
+      LoadingButton(
+        label: S.seasonRollover,
+        icon: AppIcons.rollover,
+        variant: AppButtonVariant.destructiveSoft,
+        loading: _rolling,
+        onPress: c.status == 'active' ? _rollover : null,
+      ),
+    ];
+
+    return TwoColumn(breakpoint: 820, start: info, end: config);
   }
 }

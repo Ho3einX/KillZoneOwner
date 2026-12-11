@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -28,9 +28,10 @@ class TicketCategoriesScreen extends ConsumerWidget {
     return AppPage(
       title: S.ticketCategoriesTitle,
       nested: true,
+      maxWidth: Insets.maxFormWidth + 80,
       actions: [
-        FHeaderAction(
-          icon: const Icon(FLucideIcons.plus),
+        HeaderAction(
+          icon: AppIcons.add,
           semanticsLabel: S.ticketCategoryCreate,
           onPress: () => _openEditor(context, null),
         ),
@@ -42,11 +43,12 @@ class TicketCategoriesScreen extends ConsumerWidget {
         data: (list) {
           if (list.isEmpty) {
             return EmptyView(
-              icon: FLucideIcons.tags,
+              icon: AppIcons.tags,
               title: S.ticketCategoriesEmpty,
-              action: FButton(
+              action: AppButton(
+                size: AppButtonSize.medium,
                 mainAxisSize: MainAxisSize.min,
-                prefix: const Icon(FLucideIcons.plus),
+                prefix: const Icon(AppIcons.plus),
                 onPress: () => _openEditor(context, null),
                 child: const Text(S.ticketCategoryCreate),
               ),
@@ -54,25 +56,20 @@ class TicketCategoriesScreen extends ConsumerWidget {
           }
           final sorted = [...list]
             ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
-          return FTileGroup(
+          return AppSection(
             children: [
               for (final c in sorted)
-                FTile(
-                  prefix: Icon(
-                    FLucideIcons.tags,
-                    color: c.active
-                        ? AppColors.blue
-                        : context.theme.colors.mutedForeground,
+                AppTile(
+                  prefix: IconBadge(
+                    icon: AppIcons.tags,
+                    color: c.active ? AppColors.teal : AppColors.gray,
                   ),
                   title: Text(c.name),
                   subtitle: Text(
                     '${c.code} · ${S.ticketCategorySort} ${PersianFormat.digits(c.sortOrder)}',
                   ),
-                  details: StatusPill(
-                    c.active ? S.active : S.inactive,
-                    tone: c.active ? Tone.success : Tone.neutral,
-                  ),
-                  suffix: Icon(forwardIcon(context)),
+                  details: c.active ? null : const StatusPill(S.inactive),
+                  chevron: true,
                   onPress: () => _openEditor(context, c),
                 ),
             ],
@@ -195,6 +192,7 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
         description: _isNew ? S.ticketCategoryCodeNote : null,
         ltr: true,
         enabled: _isNew,
+        autofocus: _isNew,
         error: _errors['code'],
       ),
       const Gap(14),
@@ -213,13 +211,16 @@ class _CategoryFormState extends ConsumerState<_CategoryForm> {
         error: _errors['sort_order'],
       ),
       const Gap(14),
-      FCard(
-        child: FSwitch(
-          label: const Text(S.ticketCategoryActive),
-          description: const Text(S.ticketCategoryActiveDesc),
-          value: _active,
-          onChange: (v) => setState(() => _active = v),
-        ),
+      AppSection(
+        margin: EdgeInsets.zero,
+        children: [
+          SwitchTile(
+            label: const Text(S.ticketCategoryActive),
+            description: const Text(S.ticketCategoryActiveDesc),
+            value: _active,
+            onChange: (v) => setState(() => _active = v),
+          ),
+        ],
       ),
       const Gap(20),
       LoadingButton(
