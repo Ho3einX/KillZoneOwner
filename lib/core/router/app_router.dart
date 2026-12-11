@@ -1,7 +1,6 @@
-import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoPage;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../features/app_releases/presentation/app_releases_screen.dart';
 import '../../features/auth/application/auth_controller.dart';
