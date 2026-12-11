@@ -21,6 +21,30 @@ IconData forwardIcon(BuildContext context) =>
     ? AppIcons.chevronLeft
     : AppIcons.chevronRight;
 
+/// iOS back button ("‹ Back"), drawn with the app's own glyph font.
+class _BackButton extends StatelessWidget {
+  const _BackButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onPress: onPressed,
+    semanticsLabel: S.back,
+    child: Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(AppIcons.back, size: 26, color: AppColors.blue),
+          const SizedBox(width: 2),
+          Text(S.back, style: AppText.body.copyWith(color: AppColors.blue)),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Navigation-bar action: an icon (or short text) in the bar's tint colour.
 class HeaderAction extends StatelessWidget {
   const HeaderAction({
@@ -236,9 +260,7 @@ class _AppPageState extends State<AppPage> {
     final leading =
         w.leading ??
         (canPop
-            ? CupertinoNavigationBarBackButton(
-                color: AppColors.blue,
-                previousPageTitle: S.back,
+            ? _BackButton(
                 onPressed: () {
                   HapticFeedback.selectionClick();
                   if (context.canPop()) context.pop();

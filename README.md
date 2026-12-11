@@ -47,7 +47,14 @@ The console follows iOS (dark mode) conventions on every platform:
 
 Building blocks live in `lib/core/widgets/` (`kit.dart`, `app_page.dart`,
 `sheet.dart`, `feedback.dart`, `common.dart`) and `lib/core/theme/`
-(`app_theme.dart` colours/type ramp, `app_icons.dart`). Screenshots of every
+(`app_theme.dart` colours/type ramp, `app_icons.dart`).
+
+Icons are SF Symbols–style glyphs subset from the Cupertino icon font and
+embedded in `lib/core/theme/app_icon_font.dart` (registered in `main()` before
+the first frame), so they never depend on asset paths, the font manifest or
+icon tree-shaking. To add an icon, add a line to `tool/app_icons.txt`, run
+`python3 tool/gen_icon_font.py` (needs `pip install fonttools`) and expose it in
+`AppIcons`. Screenshots of every
 screen (phone, tablet, keyboard open) can be rendered with fake data:
 
 ```bash
