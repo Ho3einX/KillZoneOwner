@@ -1,7 +1,6 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_envelope.dart';
 import '../../../core/api/api_exception.dart';
@@ -10,11 +9,13 @@ import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/sheet.dart';
 import '../../../core/widgets/state_views.dart';
+import '../../more/more_screen.dart' show PermissionChips;
 import '../../auth/data/staff_account.dart';
 import '../data/staff_repository.dart';
 import 'role_select.dart';
@@ -94,8 +95,8 @@ class _AdminDetailScreenState extends ConsumerState<AdminDetailScreen> {
               value: selected,
               onChange: (v) => setSheet(() => selected = v),
             ),
-            const Gap(20),
-            FButton(
+            const Gap(22),
+            AppButton(
               onPress: () => Navigator.of(ctx).pop(true),
               child: const Text(S.save),
             ),
@@ -113,6 +114,7 @@ class _AdminDetailScreenState extends ConsumerState<AdminDetailScreen> {
     return AppPage(
       title: S.adminDetail,
       nested: true,
+      maxWidth: 1000,
       onRefresh: () => ref.refresh(adminProvider(widget.id).future),
       child: AsyncBody(
         value: value,
@@ -123,133 +125,141 @@ class _AdminDetailScreenState extends ConsumerState<AdminDetailScreen> {
   }
 
   Widget _body(BuildContext context, StaffAccount a) {
-    final t = context.theme;
+    final info = [
+      AppSection(
+        label: const Text(S.account),
+        children: [
+          infoTile(
+            context,
+            label: S.email,
+            value: a.email ?? '—',
+            icon: AppIcons.mail,
+            ltrValue: true,
+          ),
+          infoTile(
+            context,
+            label: S.role,
+            value: a.role == null ? S.noRole : Labels.roleName(a.role!.name),
+            icon: AppIcons.role,
+          ),
+          infoTile(
+            context,
+            label: S.lastLogin,
+            value: a.lastLoginAt == null
+                ? S.neverLoggedIn
+                : PersianFormat.dateTime(a.lastLoginAt),
+            icon: AppIcons.clock,
+          ),
+          infoTile(
+            context,
+            label: S.createdAt,
+            value: PersianFormat.date(a.createdAt),
+            icon: AppIcons.calendar,
+          ),
+        ],
+      ),
+      Padding(
+        padding: const EdgeInsetsDirectional.only(start: 16, bottom: 7),
+        child: Text(
+          S.adminPermissions,
+          style: AppText.footnote.copyWith(fontWeight: FontWeight.w500),
+        ),
+      ),
+      if (a.permissions.isEmpty)
+        AppCard(
+          child: Text(
+            S.adminNoPermissions,
+            style: AppText.subheadline.copyWith(
+              color: AppColors.secondaryLabel,
+            ),
+          ),
+        )
+      else
+        PermissionChips(codes: a.permissions),
+      const Gap(Insets.section),
+    ];
+
+    final actions = [
+      AppSection(
+        label: const Text(S.details),
+        children: [
+          navTile(
+            context,
+            title: S.adminChangeRole,
+            icon: AppIcons.role,
+            iconColor: AppColors.indigo,
+            onPress: _busy ? () {} : () => _changeRole(a),
+          ),
+          navTile(
+            context,
+            title: S.adminSessions,
+            icon: AppIcons.devices,
+            iconColor: AppColors.purple,
+            onPress: () => context.push(Routes.sessionsFor('admin', a.id)),
+          ),
+          navTile(
+            context,
+            title: S.adminResetPassword,
+            icon: AppIcons.undo,
+            iconColor: AppColors.orange,
+            onPress: _busy ? () {} : () => _resetPassword(a),
+          ),
+        ],
+      ),
+      AppSection(
+        children: [
+          AppTile(
+            prefix: _busy
+                ? const Spinner(radius: 9)
+                : Icon(
+                    a.isActive ? AppIcons.userX : AppIcons.userCheck,
+                    color: a.isActive ? AppColors.red : AppColors.green,
+                  ),
+            title: Text(
+              a.isActive ? S.adminDisable : S.adminEnable,
+              style: TextStyle(
+                color: a.isActive ? AppColors.red : AppColors.green,
+              ),
+            ),
+            chevron: false,
+            onPress: _busy ? null : () => _toggleStatus(a),
+          ),
+        ],
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Gap(8),
-        Center(
-          child: CircleAvatar(
-            radius: 34,
-            backgroundColor: a.isActive
-                ? AppColors.blueSoft
-                : AppColors.redSoft,
-            child: Icon(
-              FLucideIcons.userCog,
-              size: 30,
-              color: a.isActive ? AppColors.blue : AppColors.red,
-            ),
-          ),
-        ),
-        const Gap(12),
-        Text(
-          a.username,
-          textAlign: TextAlign.center,
-          textDirection: TextDirection.ltr,
-          style: t.typography.body.xl.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const Gap(8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            StatusPill(
-              Labels.adminStatus(a.status),
-              tone: a.isActive ? Tone.success : Tone.danger,
-            ),
-            if (a.mustChangePassword) ...[
-              const SizedBox(width: 6),
-              const StatusPill(S.adminMustChange, tone: Tone.warning),
-            ],
-          ],
-        ),
-        const SectionTitle(S.account),
-        FTileGroup(
-          children: [
-            infoTile(
-              context,
-              label: S.email,
-              value: a.email ?? '—',
-              icon: FLucideIcons.mail,
-              ltrValue: true,
-            ),
-            infoTile(
-              context,
-              label: S.role,
-              value: a.role == null ? S.noRole : Labels.roleName(a.role!.name),
-              icon: FLucideIcons.keyRound,
-            ),
-            infoTile(
-              context,
-              label: S.lastLogin,
-              value: a.lastLoginAt == null
-                  ? S.neverLoggedIn
-                  : PersianFormat.dateTime(a.lastLoginAt),
-              icon: FLucideIcons.clock,
-            ),
-            infoTile(
-              context,
-              label: S.createdAt,
-              value: PersianFormat.date(a.createdAt),
-              icon: FLucideIcons.calendar,
-            ),
-          ],
-        ),
-        const SectionTitle(S.adminPermissions),
-        if (a.permissions.isEmpty)
-          Text(
-            S.adminNoPermissions,
-            style: t.typography.body.sm.copyWith(
-              color: t.colors.mutedForeground,
-            ),
-          )
-        else
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
+        Padding(
+          padding: const EdgeInsets.only(top: 4, bottom: 24),
+          child: Column(
             children: [
-              for (final p in a.permissions)
-                FBadge(
-                  variant: FBadgeVariant.secondary,
-                  child: Text(Labels.permission(p)),
-                ),
+              InitialsAvatar(name: a.username, size: 84, dimmed: !a.isActive),
+              const Gap(12),
+              Text(
+                a.username,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                style: AppText.title2,
+              ),
+              const Gap(6),
+              Wrap(
+                spacing: 6,
+                alignment: WrapAlignment.center,
+                children: [
+                  StatusPill(
+                    Labels.adminStatus(a.status),
+                    tone: a.isActive ? Tone.success : Tone.danger,
+                  ),
+                  if (a.mustChangePassword)
+                    const StatusPill(S.adminMustChange, tone: Tone.warning),
+                ],
+              ),
             ],
           ),
-        const SectionTitle(S.details),
-        FTileGroup(
-          enabled: !_busy,
-          children: [
-            navTile(
-              context,
-              title: S.adminChangeRole,
-              icon: FLucideIcons.keyRound,
-              onPress: () => _changeRole(a),
-            ),
-            navTile(
-              context,
-              title: S.adminSessions,
-              icon: FLucideIcons.monitorSmartphone,
-              iconColor: AppColors.purple,
-              onPress: () => context.push(Routes.sessionsFor('admin', a.id)),
-            ),
-            navTile(
-              context,
-              title: S.adminResetPassword,
-              icon: FLucideIcons.rotateCcw,
-              iconColor: AppColors.orange,
-              onPress: () => _resetPassword(a),
-            ),
-          ],
         ),
-        const Gap(20),
-        LoadingButton(
-          label: a.isActive ? S.adminDisable : S.adminEnable,
-          icon: a.isActive ? FLucideIcons.userX : FLucideIcons.userCheck,
-          loading: _busy,
-          variant: a.isActive
-              ? FButtonVariant.destructive
-              : FButtonVariant.primary,
-          onPress: () => _toggleStatus(a),
-        ),
+        TwoColumn(start: info, end: actions),
       ],
     );
   }

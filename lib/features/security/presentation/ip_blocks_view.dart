@@ -1,13 +1,12 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -48,35 +47,14 @@ class _IpBlocksViewState extends ConsumerState<IpBlocksView> {
   }
 
   Future<void> _unblock(IpBlock b) async {
-    final reason = TextEditingController();
-    final ok = await showFDialog<bool>(
-      context: context,
-      builder: (ctx, style, animation) => AppDialog(
-        style: style,
-        animation: animation,
-        title: S.ipUnblock,
-        body: S.ipUnblockBody,
-        content: AppTextField(
-          controller: reason,
-          label: S.ipUnblockReason,
-          textInputAction: TextInputAction.done,
-        ),
-        actions: [
-          FButton(
-            onPress: () => Navigator.of(ctx).pop(true),
-            child: const Text(S.ipUnblock),
-          ),
-          FButton(
-            variant: FButtonVariant.ghost,
-            onPress: () => Navigator.of(ctx).pop(false),
-            child: const Text(S.cancel),
-          ),
-        ],
-      ),
+    final text = await showTextPromptDialog(
+      context,
+      title: S.ipUnblock,
+      body: S.ipUnblockBody,
+      placeholder: S.ipUnblockReason,
+      confirmLabel: S.ipUnblock,
     );
-    final text = reason.text.trim();
-    reason.dispose();
-    if (ok != true) return;
+    if (text == null) return;
     try {
       final res = await ref
           .read(securityRepositoryProvider)
@@ -88,85 +66,49 @@ class _IpBlocksViewState extends ConsumerState<IpBlocksView> {
     }
   }
 
+  void _applySearch(String v) => setState(() {
+    final t = v.trim();
+    _ip = t.isEmpty ? null : t;
+    _page = 1;
+  });
+
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(ipBlocksProvider(_query));
-    return RefreshIndicator(
-      color: AppColors.blue,
+    return PageRefresher(
       onRefresh: () => ref.refresh(ipBlocksProvider(_query).future),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: const EdgeInsets.only(top: 12, bottom: 48),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: AppTextField(
-                  controller: _search,
-                  label: S.ipSearchHint,
-                  hint: '203.0.113.10',
-                  ltr: true,
-                  keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.search,
-                  onSubmit: (v) => setState(() {
-                    _ip = v.trim().isEmpty ? null : v.trim();
-                    _page = 1;
-                  }),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FButton.icon(
-                onPress: () => setState(() {
-                  final v = _search.text.trim();
-                  _ip = v.isEmpty ? null : v;
-                  _page = 1;
-                }),
-                child: const Icon(FLucideIcons.search),
-              ),
-            ],
-          ),
-          const Gap(10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final (v, label) in const [
-                  (true, S.ipFilterActive),
-                  (false, S.ipFilterInactive),
-                  (null, S.all),
-                ])
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: FButton(
-                      size: FButtonSizeVariant.sm,
-                      mainAxisSize: MainAxisSize.min,
-                      variant: _active == v
-                          ? FButtonVariant.primary
-                          : FButtonVariant.outline,
-                      onPress: () {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          _active = v;
-                          _page = 1;
-                        });
-                      },
-                      child: Text(label),
-                    ),
-                  ),
-              ],
-            ),
+          AppSearchField(
+            controller: _search,
+            placeholder: S.ipSearchHint,
+            onSubmitted: _applySearch,
+            onChanged: (v) {
+              if (v.isEmpty && _ip != null) _applySearch('');
+            },
           ),
           const Gap(12),
+          FilterChips<bool?>(
+            value: _active,
+            options: const {
+              true: S.ipFilterActive,
+              false: S.ipFilterInactive,
+              null: S.all,
+            },
+            onChanged: (v) => setState(() {
+              _active = v;
+              _page = 1;
+            }),
+          ),
+          const Gap(14),
           AsyncBody(
             value: value,
             onRetry: () => ref.invalidate(ipBlocksProvider(_query)),
             data: (page) {
               if (page.items.isEmpty) {
                 return EmptyView(
-                  icon: FLucideIcons.shieldCheck,
+                  icon: AppIcons.shieldCheck,
                   title: (_ip == null && _active == true)
                       ? S.ipBlocksEmpty
                       : S.emptyFiltered,
@@ -175,10 +117,16 @@ class _IpBlocksViewState extends ConsumerState<IpBlocksView> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final b in page.items) ...[
-                    _IpBlockCard(block: b, onUnblock: () => _unblock(b)),
-                    const Gap(10),
-                  ],
+                  ResponsiveGrid(
+                    minTileWidth: 340,
+                    minColumns: 1,
+                    maxColumns: 2,
+                    children: [
+                      for (final b in page.items)
+                        _IpBlockCard(block: b, onUnblock: () => _unblock(b)),
+                    ],
+                  ),
+                  const Gap(6),
                   PagerBar(
                     pagination: page.pagination,
                     onPage: (p) => setState(() => _page = p),
@@ -201,51 +149,50 @@ class _IpBlockCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     final b = block;
     Widget row(String label, String value) => Padding(
-      padding: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.only(top: 5),
       child: Row(
         children: [
-          Text(
-            label,
-            style: t.typography.body.xs.copyWith(
-              color: t.colors.mutedForeground,
-            ),
-          ),
-          const Spacer(),
-          Flexible(
+          Text(label, style: AppText.footnote),
+          const SizedBox(width: 12),
+          Expanded(
             child: Text(
               value,
-              style: t.typography.body.xs,
+              style: AppText.footnote.copyWith(color: AppColors.label),
               textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
       ),
     );
-    return FCard(
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(
-                FLucideIcons.shieldBan,
-                size: 18,
-                color: b.active ? AppColors.red : t.colors.mutedForeground,
+              IconBadge(
+                icon: AppIcons.ipBlock,
+                size: 30,
+                color: b.active ? AppColors.red : AppColors.gray,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   b.ip,
                   textDirection: TextDirection.ltr,
-                  textAlign: TextAlign.start,
-                  style: t.typography.body.md.copyWith(
+                  textAlign: TextAlign.end,
+                  style: AppText.mono.copyWith(
+                    fontSize: 16,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
+              const SizedBox(width: 8),
               StatusPill(
                 b.active ? S.active : S.inactive,
                 tone: b.active ? Tone.danger : Tone.neutral,
@@ -254,9 +201,11 @@ class _IpBlockCard extends StatelessWidget {
           ),
           if (b.reason != null && b.reason!.isNotEmpty) ...[
             const SizedBox(height: 8),
-            Text(b.reason!, style: t.typography.body.sm),
+            Text(b.reason!, style: AppText.subheadline),
           ],
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
+          Container(height: 0.5, color: AppColors.separator),
+          const SizedBox(height: 2),
           row(S.ipSource, Labels.ipSource(b.source)),
           row(S.createdAt, PersianFormat.dateTime(b.createdAt)),
           row(
@@ -267,10 +216,10 @@ class _IpBlockCard extends StatelessWidget {
             row(S.ipUnblockedAt, PersianFormat.dateTime(b.unblockedAt)),
           if (b.active) ...[
             const SizedBox(height: 12),
-            FButton(
-              variant: FButtonVariant.outline,
-              size: FButtonSizeVariant.sm,
-              prefix: const Icon(FLucideIcons.lockOpen),
+            AppButton(
+              variant: AppButtonVariant.secondary,
+              size: AppButtonSize.medium,
+              prefix: const Icon(AppIcons.lockOpen),
               onPress: onUnblock,
               child: const Text(S.ipUnblock),
             ),
@@ -381,16 +330,20 @@ class _BlockIpFormState extends ConsumerState<_BlockIpForm> {
           controller: _reason,
           label: S.ipReason,
           hint: S.ipReasonHint,
-          maxLines: 2,
+          maxLines: 3,
+          minLines: 2,
           error: _errors['reason'],
         ),
         const Gap(14),
-        FCard(
-          child: FSwitch(
-            label: const Text(S.ipPermanentToggle),
-            value: _permanent,
-            onChange: (v) => setState(() => _permanent = v),
-          ),
+        AppSection(
+          margin: EdgeInsets.zero,
+          children: [
+            SwitchTile(
+              label: const Text(S.ipPermanentToggle),
+              value: _permanent,
+              onChange: (v) => setState(() => _permanent = v),
+            ),
+          ],
         ),
         if (!_permanent) ...[
           const Gap(14),
@@ -409,8 +362,8 @@ class _BlockIpFormState extends ConsumerState<_BlockIpForm> {
         const Gap(20),
         LoadingButton(
           label: S.ipBlockCreate,
-          icon: FLucideIcons.shieldBan,
-          variant: FButtonVariant.destructive,
+          icon: AppIcons.ipBlock,
+          variant: AppButtonVariant.destructive,
           loading: _busy,
           onPress: _submit,
         ),

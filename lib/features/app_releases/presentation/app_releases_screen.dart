@@ -1,7 +1,6 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/config/app_config.dart';
@@ -9,6 +8,7 @@ import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -82,9 +82,10 @@ class _AppReleasesScreenState extends ConsumerState<AppReleasesScreen> {
     return AppPage(
       title: S.releasesTitle,
       nested: true,
+      maxWidth: Insets.maxFormWidth + 160,
       actions: [
-        FHeaderAction(
-          icon: const Icon(FLucideIcons.plus),
+        HeaderAction(
+          icon: AppIcons.add,
           semanticsLabel: S.releaseCreate,
           onPress: () => _open(null, latest),
         ),
@@ -93,49 +94,32 @@ class _AppReleasesScreenState extends ConsumerState<AppReleasesScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const InfoBanner(S.releasesIntro, icon: FLucideIcons.download),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final (v, label) in [
-                  (null, S.all),
-                  ('android', Labels.platform('android')),
-                  ('ios', Labels.platform('ios')),
-                ])
-                  Padding(
-                    padding: const EdgeInsetsDirectional.only(end: 8),
-                    child: FButton(
-                      size: FButtonSizeVariant.sm,
-                      mainAxisSize: MainAxisSize.min,
-                      variant: _platform == v
-                          ? FButtonVariant.primary
-                          : FButtonVariant.outline,
-                      onPress: () {
-                        HapticFeedback.selectionClick();
-                        setState(() {
-                          _platform = v;
-                          _page = 1;
-                        });
-                      },
-                      child: Text(label),
-                    ),
-                  ),
-              ],
-            ),
+          const InfoBanner(S.releasesIntro, icon: AppIcons.download),
+          FilterChips<String?>(
+            value: _platform,
+            options: {
+              null: S.all,
+              'android': Labels.platform('android'),
+              'ios': Labels.platform('ios'),
+            },
+            onChanged: (v) => setState(() {
+              _platform = v;
+              _page = 1;
+            }),
           ),
-          const Gap(12),
+          const Gap(14),
           AsyncBody(
             value: value,
             onRetry: () => ref.invalidate(appReleasesProvider(_query)),
             data: (paged) {
               if (paged.items.isEmpty) {
                 return EmptyView(
-                  icon: FLucideIcons.packageOpen,
+                  icon: AppIcons.package,
                   title: S.releasesEmpty,
-                  action: FButton(
+                  action: AppButton(
+                    size: AppButtonSize.medium,
                     mainAxisSize: MainAxisSize.min,
-                    prefix: const Icon(FLucideIcons.plus),
+                    prefix: const Icon(AppIcons.plus),
                     onPress: () => _open(null, latest),
                     child: const Text(S.releaseCreate),
                   ),
@@ -144,7 +128,8 @@ class _AppReleasesScreenState extends ConsumerState<AppReleasesScreen> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FTileGroup(
+                  AppSection(
+                    margin: const EdgeInsets.only(bottom: 8),
                     children: [
                       for (final r in paged.items)
                         _releaseTile(
@@ -170,36 +155,35 @@ class _AppReleasesScreenState extends ConsumerState<AppReleasesScreen> {
   }
 }
 
-FTile _releaseTile(
+AppTile _releaseTile(
   BuildContext context,
   AppRelease r, {
   required bool isLatest,
   required VoidCallback onPress,
 }) {
-  final t = context.theme;
   final firstLine = r.releaseNotes.split('\n').first.trim();
-  return FTile(
-    prefix: CircleAvatar(
-      radius: 18,
-      backgroundColor: r.isMandatory ? AppColors.redSoft : AppColors.blueSoft,
-      child: Icon(
-        r.platform == 'ios' ? FLucideIcons.apple : FLucideIcons.smartphone,
-        size: 18,
-        color: r.isMandatory ? AppColors.red : AppColors.blue,
-      ),
+  return AppTile(
+    prefix: IconBadge(
+      icon: r.platform == 'ios' ? AppIcons.apple : AppIcons.phone,
+      color: !r.published
+          ? AppColors.gray
+          : r.isMandatory
+          ? AppColors.red
+          : AppColors.green,
     ),
     title: Text.rich(
       TextSpan(
         children: [
-          TextSpan(text: r.versionName),
+          TextSpan(
+            text: r.versionName,
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
           const TextSpan(text: '  '),
           TextSpan(
             text: tr(S.releaseBuild, {
               'build': PersianFormat.digits(r.buildNumber),
             }),
-            style: t.typography.body.xs.copyWith(
-              color: t.colors.mutedForeground,
-            ),
+            style: AppText.footnote.copyWith(color: AppColors.secondaryLabel),
           ),
         ],
       ),
@@ -234,7 +218,7 @@ FTile _releaseTile(
         ),
       ],
     ),
-    suffix: Icon(forwardIcon(context)),
+    chevron: true,
     onPress: onPress,
   );
 }
@@ -558,9 +542,8 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
-    final muted = t.typography.body.xs.copyWith(
-      color: t.colors.mutedForeground,
+    final muted = AppText.footnote.copyWith(
+      color: AppColors.secondaryLabel,
       height: 1.7,
     );
     final apk = _apk;
@@ -572,7 +555,7 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
         // ── APK ────────────────────────────────────────────────────────────
         if (_platform == 'android') ...[
           _caption(context, S.releaseApkSection),
-          FCard(
+          AppCard(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -581,19 +564,18 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
                 else ...[
                   Row(
                     children: [
-                      const Icon(
-                        FLucideIcons.fileCheck,
+                      const IconBadge(
+                        icon: AppIcons.fileCheck,
                         color: AppColors.green,
-                        size: 20,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           apk.fileName,
                           textDirection: TextDirection.ltr,
                           textAlign: TextAlign.end,
                           overflow: TextOverflow.ellipsis,
-                          style: t.typography.body.sm.copyWith(
+                          style: AppText.subheadline.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -635,8 +617,8 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
                   label: _reading
                       ? S.releaseApkReading
                       : (apk == null ? S.releaseApkPick : S.releaseApkReplace),
-                  icon: FLucideIcons.fileUp,
-                  variant: FButtonVariant.outline,
+                  icon: AppIcons.upload,
+                  variant: AppButtonVariant.secondary,
                   loading: _reading,
                   onPress: _busy ? null : _pickApk,
                 ),
@@ -648,21 +630,29 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
         // ── Version ────────────────────────────────────────────────────────
         _caption(context, S.releaseVersionSection),
         if (_isNew) ...[
-          FSelect<String>(
-            items: {
-              Labels.platform('android'): 'android',
-              Labels.platform('ios'): 'ios',
-            },
-            label: const Text(S.releasePlatform),
-            control: FSelectControl.lifted(
-              value: _platform,
-              onChange: (v) => setState(() {
-                _platform = v ?? 'android';
-                if (_platform != 'android') _apk = null;
-              }),
-            ),
+          AppSection(
+            margin: const EdgeInsets.only(bottom: 14),
+            children: [
+              AppTile(
+                title: const Text(S.releasePlatform),
+                chevron: false,
+                suffix: SizedBox(
+                  width: 180,
+                  child: AppSegmented<String>(
+                    value: _platform,
+                    segments: {
+                      'android': Labels.platform('android'),
+                      'ios': Labels.platform('ios'),
+                    },
+                    onChanged: (v) => setState(() {
+                      _platform = v;
+                      if (_platform != 'android') _apk = null;
+                    }),
+                  ),
+                ),
+              ),
+            ],
           ),
-          const Gap(14),
         ],
         AppTextField(
           controller: _versionName,
@@ -730,32 +720,31 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
           hint: S.releaseNotesHint,
           keyboardType: TextInputType.multiline,
           textInputAction: TextInputAction.newline,
-          maxLines: 6,
+          maxLines: 8,
+          minLines: 4,
           error: _errors['release_notes'],
         ),
 
         // ── Rules ──────────────────────────────────────────────────────────
         _caption(context, S.releaseRulesSection),
-        FCard(
-          child: Column(
-            children: [
-              FSwitch(
-                key: const ValueKey('release-mandatory'),
-                label: const Text(S.releaseIsMandatory),
-                description: const Text(S.releaseIsMandatoryDesc),
-                value: _mandatory,
-                onChange: (v) => setState(() => _mandatory = v),
-              ),
-              const Gap(14),
-              FSwitch(
-                key: const ValueKey('release-published'),
-                label: const Text(S.releasePublishNow),
-                description: const Text(S.releasePublishNowDesc),
-                value: _published,
-                onChange: (v) => setState(() => _published = v),
-              ),
-            ],
-          ),
+        AppSection(
+          margin: EdgeInsets.zero,
+          children: [
+            SwitchTile(
+              key: const ValueKey('release-mandatory'),
+              label: const Text(S.releaseIsMandatory),
+              description: const Text(S.releaseIsMandatoryDesc),
+              value: _mandatory,
+              onChange: (v) => setState(() => _mandatory = v),
+            ),
+            SwitchTile(
+              key: const ValueKey('release-published'),
+              label: const Text(S.releasePublishNow),
+              description: const Text(S.releasePublishNowDesc),
+              value: _published,
+              onChange: (v) => setState(() => _published = v),
+            ),
+          ],
         ),
         const Gap(14),
         AppTextField(
@@ -769,7 +758,7 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
         ),
         if (!_isNew && _r!.publishedAt != null) ...[
           const Gap(14),
-          FTileGroup(
+          AppSection(
             children: [
               infoTile(
                 context,
@@ -785,7 +774,7 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
           label: _isNew
               ? (_published ? S.releaseSubmit : S.releaseSaveDraft)
               : S.saveChanges,
-          icon: _isNew && _published ? FLucideIcons.rocket : null,
+          icon: _isNew && _published ? AppIcons.rocket : null,
           loading: _busy,
           onPress: _reading || _archiving ? null : _submit,
         ),
@@ -794,8 +783,8 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
           LoadingButton(
             key: const ValueKey('release-archive'),
             label: S.releaseArchive,
-            icon: FLucideIcons.archive,
-            variant: FButtonVariant.destructive,
+            icon: AppIcons.archive,
+            variant: AppButtonVariant.destructiveSoft,
             loading: _archiving,
             onPress: _busy ? null : _archive,
           ),
@@ -805,13 +794,10 @@ class _ReleaseFormState extends ConsumerState<ReleaseForm> {
   }
 
   Widget _caption(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 8),
+    padding: const EdgeInsetsDirectional.fromSTEB(4, 22, 4, 8),
     child: Text(
       text,
-      style: context.theme.typography.body.sm.copyWith(
-        color: context.theme.colors.mutedForeground,
-        fontWeight: FontWeight.w600,
-      ),
+      style: AppText.footnote.copyWith(fontWeight: FontWeight.w600),
     ),
   );
 }

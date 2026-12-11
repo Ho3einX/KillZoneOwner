@@ -1,11 +1,12 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../api/api_exception.dart';
 import '../format/persian_format.dart';
 import '../l10n/fa.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
+import 'kit.dart';
 
 /// Centred loading indicator.
 class LoadingView extends StatelessWidget {
@@ -19,14 +20,9 @@ class LoadingView extends StatelessWidget {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const FCircularProgress(),
-        const SizedBox(height: 16),
-        Text(
-          label ?? S.loading,
-          style: context.theme.typography.body.sm.copyWith(
-            color: context.theme.colors.mutedForeground,
-          ),
-        ),
+        const Spinner(radius: 12),
+        const SizedBox(height: 14),
+        Text(label ?? S.loading, style: AppText.footnote),
       ],
     ),
   );
@@ -51,41 +47,33 @@ class MessageView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
-    final color = iconColor ?? t.colors.mutedForeground;
+    final color = iconColor ?? AppColors.tertiaryLabel;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48, horizontal: 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 64,
-            height: 64,
-            decoration: BoxDecoration(
-              color: color.withValues(alpha: 0.12),
-              shape: BoxShape.circle,
-            ),
-            child: Icon(icon, size: 28, color: color),
+      padding: const EdgeInsets.symmetric(vertical: 56, horizontal: 28),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 380),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 52, color: color),
+              const SizedBox(height: 14),
+              Text(title, textAlign: TextAlign.center, style: AppText.title3),
+              if (message != null) ...[
+                const SizedBox(height: 6),
+                Text(
+                  message!,
+                  textAlign: TextAlign.center,
+                  style: AppText.subheadline.copyWith(
+                    color: AppColors.secondaryLabel,
+                    height: 1.7,
+                  ),
+                ),
+              ],
+              if (action != null) ...[const SizedBox(height: 20), action!],
+            ],
           ),
-          const SizedBox(height: 16),
-          Text(
-            title,
-            textAlign: TextAlign.center,
-            style: t.typography.body.md.copyWith(fontWeight: FontWeight.w700),
-          ),
-          if (message != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              message!,
-              textAlign: TextAlign.center,
-              style: t.typography.body.sm.copyWith(
-                color: t.colors.mutedForeground,
-                height: 1.7,
-              ),
-            ),
-          ],
-          if (action != null) ...[const SizedBox(height: 20), action!],
-        ],
+        ),
       ),
     );
   }
@@ -97,7 +85,7 @@ class EmptyView extends StatelessWidget {
     super.key,
     this.title = S.emptyTitle,
     this.message,
-    this.icon = FLucideIcons.inbox,
+    this.icon = AppIcons.empty,
     this.action,
   });
 
@@ -129,7 +117,7 @@ class ErrorView extends StatelessWidget {
 
     if (e.isForbidden && e.code != 'must_change_password') {
       return MessageView(
-        icon: FLucideIcons.shieldBan,
+        icon: AppIcons.forbidden,
         iconColor: AppColors.orange,
         title: S.permissionDeniedTitle,
         message: e.isOwnerOnly ? S.permissionDeniedBody : e.message,
@@ -137,7 +125,7 @@ class ErrorView extends StatelessWidget {
     }
     if (e.isModuleDisabled) {
       return MessageView(
-        icon: FLucideIcons.toggleLeft,
+        icon: AppIcons.moduleOff,
         iconColor: AppColors.orange,
         title: S.moduleDisabledTitle,
         message: e.message,
@@ -145,9 +133,9 @@ class ErrorView extends StatelessWidget {
       );
     }
     final icon = switch (e.kind) {
-      ApiErrorKind.network => FLucideIcons.wifiOff,
-      ApiErrorKind.timeout => FLucideIcons.clock,
-      _ => FLucideIcons.circleAlert,
+      ApiErrorKind.network => AppIcons.offline,
+      ApiErrorKind.timeout => AppIcons.clock,
+      _ => AppIcons.error,
     };
     var message = e.message;
     if (e.retryAfter != null) {
@@ -165,11 +153,12 @@ class ErrorView extends StatelessWidget {
 
   Widget? _retry() => onRetry == null
       ? null
-      : FButton(
-          variant: FButtonVariant.outline,
+      : AppButton(
+          variant: AppButtonVariant.secondary,
+          size: AppButtonSize.medium,
           mainAxisSize: MainAxisSize.min,
           onPress: onRetry,
-          prefix: const Icon(FLucideIcons.refreshCw),
+          prefix: const Icon(AppIcons.refresh),
           child: const Text(S.retry),
         );
 }
@@ -218,17 +207,13 @@ class ErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Insets.gap),
-    child: FAlert(
-      variant: FAlertVariant.destructive,
-      icon: const Icon(FLucideIcons.circleAlert),
-      title: Text(message),
-    ),
+    child: AppBanner(tone: Tone.danger, title: Text(message)),
   );
 }
 
 /// Informational alert.
 class InfoBanner extends StatelessWidget {
-  const InfoBanner(this.message, {super.key, this.icon = FLucideIcons.info});
+  const InfoBanner(this.message, {super.key, this.icon = AppIcons.info});
 
   final String message;
   final IconData icon;
@@ -236,9 +221,10 @@ class InfoBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: Insets.gap),
-    child: FAlert(
-      icon: Icon(icon),
-      title: Text(message, style: const TextStyle(height: 1.7)),
+    child: AppBanner(
+      tone: Tone.info,
+      icon: icon,
+      title: Text(message, style: const TextStyle(fontWeight: FontWeight.w500)),
     ),
   );
 }

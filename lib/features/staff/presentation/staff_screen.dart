@@ -1,13 +1,12 @@
-import 'package:flutter/services.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/router/routes.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
@@ -15,6 +14,8 @@ import '../../../core/widgets/state_views.dart';
 import '../../auth/data/staff_account.dart';
 import '../data/staff_repository.dart';
 import 'create_admin_sheet.dart';
+
+enum _StaffTab { admins, roles, permissions }
 
 /// Staff hub: admins (`GET /owner/admins`), roles (`GET /owner/roles`) and
 /// the permission catalog (`GET /owner/permissions`).
@@ -26,44 +27,45 @@ class StaffScreen extends ConsumerStatefulWidget {
 }
 
 class _StaffScreenState extends ConsumerState<StaffScreen> {
-  int _tab = 0;
+  _StaffTab _tab = _StaffTab.admins;
 
   @override
   Widget build(BuildContext context) {
     return AppPage(
       title: S.staffTitle,
-      scrollable: false,
+      refreshable: true,
       actions: [
-        if (_tab == 0)
-          FHeaderAction(
-            icon: const Icon(FLucideIcons.userPlus),
+        if (_tab == _StaffTab.admins)
+          HeaderAction(
+            icon: AppIcons.userAdd,
             semanticsLabel: S.adminCreate,
             onPress: () => showCreateAdminSheet(context),
           ),
-        if (_tab == 1)
-          FHeaderAction(
-            icon: const Icon(FLucideIcons.plus),
+        if (_tab == _StaffTab.roles)
+          HeaderAction(
+            icon: AppIcons.add,
             semanticsLabel: S.roleCreate,
             onPress: () => context.push(Routes.roleNew),
           ),
       ],
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(Insets.page, 8, Insets.page, 0),
-        child: FTabs(
-          expands: true,
-          control: FTabControl.lifted(
-            index: _tab,
-            onChange: (i) {
-              HapticFeedback.selectionClick();
-              setState(() => _tab = i);
-            },
+      bottom: AppSegmented<_StaffTab>(
+        value: _tab,
+        segments: const {
+          _StaffTab.admins: S.adminsTitle,
+          _StaffTab.roles: S.rolesTitle,
+          _StaffTab.permissions: S.rolePermissions,
+        },
+        onChanged: (t) => setState(() => _tab = t),
+      ),
+      child: AnimatedSwitcher(
+        duration: const Duration(milliseconds: 200),
+        child: switch (_tab) {
+          _StaffTab.admins => const _AdminsTab(key: ValueKey('admins')),
+          _StaffTab.roles => const _RolesTab(key: ValueKey('roles')),
+          _StaffTab.permissions => const _PermissionsTab(
+            key: ValueKey('permissions'),
           ),
-          children: const [
-            FTabEntry(label: Text(S.adminsTitle), child: _AdminsTab()),
-            FTabEntry(label: Text(S.rolesTitle), child: _RolesTab()),
-            FTabEntry(label: Text(S.rolePermissions), child: _PermissionsTab()),
-          ],
-        ),
+        },
       ),
     );
   }
@@ -72,7 +74,7 @@ class _StaffScreenState extends ConsumerState<StaffScreen> {
 // ── Admins ──────────────────────────────────────────────────────────────────
 
 class _AdminsTab extends ConsumerStatefulWidget {
-  const _AdminsTab();
+  const _AdminsTab({super.key});
 
   @override
   ConsumerState<_AdminsTab> createState() => _AdminsTabState();
@@ -87,35 +89,37 @@ class _AdminsTabState extends ConsumerState<_AdminsTab> {
   @override
   Widget build(BuildContext context) {
     final value = ref.watch(adminsProvider(_query));
-    return RefreshIndicator(
-      color: AppColors.blue,
+    return PageRefresher(
       onRefresh: () => ref.refresh(adminsProvider(_query).future),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: const EdgeInsets.only(top: 12, bottom: 48),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StatusFilter(
+          FilterChips<String?>(
             value: _status,
-            onChange: (s) => setState(() {
+            options: {
+              null: S.all,
+              'active': Labels.adminStatus('active'),
+              'disabled': Labels.adminStatus('disabled'),
+            },
+            onChanged: (s) => setState(() {
               _status = s;
               _page = 1;
             }),
           ),
-          const Gap(12),
+          const Gap(14),
           AsyncBody(
             value: value,
             onRetry: () => ref.invalidate(adminsProvider(_query)),
             data: (page) {
               if (page.items.isEmpty) {
                 return EmptyView(
-                  icon: FLucideIcons.users,
+                  icon: AppIcons.users,
                   title: _status == null ? S.adminsEmpty : S.emptyFiltered,
                   action: _status == null
-                      ? FButton(
+                      ? AppButton(
+                          size: AppButtonSize.medium,
                           mainAxisSize: MainAxisSize.min,
-                          prefix: const Icon(FLucideIcons.userPlus),
+                          prefix: const Icon(AppIcons.userAdd),
                           onPress: () => showCreateAdminSheet(context),
                           child: const Text(S.adminCreate),
                         )
@@ -125,7 +129,9 @@ class _AdminsTabState extends ConsumerState<_AdminsTab> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  FTileGroup(
+                  AppSection(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    dividerIndent: 70,
                     children: [
                       for (final a in page.items) _adminTile(context, a),
                     ],
@@ -143,120 +149,74 @@ class _AdminsTabState extends ConsumerState<_AdminsTab> {
     );
   }
 
-  FTile _adminTile(BuildContext context, StaffAccount a) => FTile(
-    prefix: CircleAvatar(
-      radius: 18,
-      backgroundColor: a.isActive ? AppColors.blueSoft : AppColors.redSoft,
-      child: Icon(
-        FLucideIcons.userCog,
-        size: 18,
-        color: a.isActive ? AppColors.blue : AppColors.red,
-      ),
+  AppTile _adminTile(BuildContext context, StaffAccount a) => AppTile(
+    prefix: InitialsAvatar(name: a.username, dimmed: !a.isActive),
+    title: Text(
+      a.username,
+      textDirection: TextDirection.ltr,
+      style: const TextStyle(fontWeight: FontWeight.w600),
     ),
-    title: Text(a.username, textDirection: TextDirection.ltr),
     subtitle: Text(
       [
-        a.email ?? '—',
         a.role == null ? S.noRole : Labels.roleName(a.role!.name),
+        if (a.email != null) a.email!,
       ].join(' · '),
+      maxLines: 1,
       overflow: TextOverflow.ellipsis,
     ),
-    details: StatusPill(
-      Labels.adminStatus(a.status),
-      tone: a.isActive ? Tone.success : Tone.danger,
-    ),
-    suffix: Icon(forwardIcon(context)),
+    details: a.isActive
+        ? null
+        : StatusPill(Labels.adminStatus(a.status), tone: Tone.danger),
+    chevron: true,
     onPress: () => context.push(Routes.admin(a.id)),
   );
-}
-
-class _StatusFilter extends StatelessWidget {
-  const _StatusFilter({required this.value, required this.onChange});
-
-  final String? value;
-  final ValueChanged<String?> onChange;
-
-  @override
-  Widget build(BuildContext context) {
-    Widget chip(String? v, String label) => Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: FButton(
-        variant: value == v ? FButtonVariant.primary : FButtonVariant.outline,
-        size: FButtonSizeVariant.sm,
-        mainAxisSize: MainAxisSize.min,
-        onPress: () {
-          HapticFeedback.selectionClick();
-          onChange(v);
-        },
-        child: Text(label),
-      ),
-    );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          chip(null, S.all),
-          chip('active', Labels.adminStatus('active')),
-          chip('disabled', Labels.adminStatus('disabled')),
-        ],
-      ),
-    );
-  }
 }
 
 // ── Roles ───────────────────────────────────────────────────────────────────
 
 class _RolesTab extends ConsumerWidget {
-  const _RolesTab();
+  const _RolesTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(rolesProvider);
-    return RefreshIndicator(
-      color: AppColors.blue,
+    return PageRefresher(
       onRefresh: () => ref.refresh(rolesProvider.future),
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(
-          parent: BouncingScrollPhysics(),
-        ),
-        padding: const EdgeInsets.only(top: 12, bottom: 48),
-        children: [
-          AsyncBody(
-            value: value,
-            onRetry: () => ref.invalidate(rolesProvider),
-            data: (roles) => roles.isEmpty
-                ? EmptyView(
-                    icon: FLucideIcons.keyRound,
-                    title: S.rolesEmpty,
-                    action: FButton(
-                      mainAxisSize: MainAxisSize.min,
-                      onPress: () => context.push(Routes.roleNew),
-                      child: const Text(S.roleCreate),
+      child: AsyncBody(
+        value: value,
+        onRetry: () => ref.invalidate(rolesProvider),
+        data: (roles) => roles.isEmpty
+            ? EmptyView(
+                icon: AppIcons.role,
+                title: S.rolesEmpty,
+                action: AppButton(
+                  size: AppButtonSize.medium,
+                  mainAxisSize: MainAxisSize.min,
+                  onPress: () => context.push(Routes.roleNew),
+                  child: const Text(S.roleCreate),
+                ),
+              )
+            : AppSection(
+                children: [
+                  for (final r in roles)
+                    AppTile(
+                      prefix: IconBadge(
+                        icon: AppIcons.role,
+                        color: r.isBuiltin ? AppColors.gray : AppColors.indigo,
+                      ),
+                      title: Text(Labels.roleName(r.name)),
+                      subtitle: Text(
+                        '${tr(S.roleAdminsCount, {'count': PersianFormat.number(r.adminsCount)})} · '
+                        '${PersianFormat.number(r.permissions.length)} ${S.rolePermissions}',
+                      ),
+                      details: r.isBuiltin
+                          ? const StatusPill(S.roleBuiltin)
+                          : null,
+                      chevron: true,
+                      onPress: () => context.push(Routes.role(r.id)),
                     ),
-                  )
-                : FTileGroup(
-                    children: [
-                      for (final r in roles)
-                        FTile(
-                          prefix: const Icon(FLucideIcons.keyRound),
-                          title: Text(Labels.roleName(r.name)),
-                          subtitle: Text(
-                            '${tr(S.roleAdminsCount, {'count': PersianFormat.number(r.adminsCount)})} · '
-                            '${PersianFormat.number(r.permissions.length)} ${S.rolePermissions}',
-                          ),
-                          details: r.isBuiltin
-                              ? FBadge(
-                                  variant: FBadgeVariant.secondary,
-                                  child: Text(S.roleBuiltin),
-                                )
-                              : null,
-                          suffix: Icon(forwardIcon(context)),
-                          onPress: () => context.push(Routes.role(r.id)),
-                        ),
-                    ],
-                  ),
-          ),
-        ],
+                ],
+              ),
       ),
     );
   }
@@ -265,54 +225,59 @@ class _RolesTab extends ConsumerWidget {
 // ── Permission catalog ──────────────────────────────────────────────────────
 
 class _PermissionsTab extends ConsumerWidget {
-  const _PermissionsTab();
+  const _PermissionsTab({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final value = ref.watch(permissionsProvider);
-    return ListView(
-      physics: const BouncingScrollPhysics(),
-      padding: const EdgeInsets.only(top: 12, bottom: 48),
-      children: [
-        const InfoBanner(S.permissionOwnerOnlyNote),
-        AsyncBody(
-          value: value,
-          onRetry: () => ref.invalidate(permissionsProvider),
-          data: (perms) {
-            final byModule = <String, List<Permission>>{};
-            for (final p in perms) {
-              byModule.putIfAbsent(p.module, () => []).add(p);
-            }
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                for (final entry in byModule.entries) ...[
-                  SectionTitle(Labels.permissionModule(entry.key)),
-                  FTileGroup(
-                    children: [
-                      for (final p in entry.value)
-                        FTile(
-                          title: Text(Labels.permission(p.code)),
-                          subtitle: Text(
-                            p.code,
-                            textDirection: TextDirection.ltr,
-                            textAlign: TextAlign.end,
+    return PageRefresher(
+      onRefresh: () => ref.refresh(permissionsProvider.future),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const InfoBanner(S.permissionOwnerOnlyNote),
+          const Gap(6),
+          AsyncBody(
+            value: value,
+            onRetry: () => ref.invalidate(permissionsProvider),
+            data: (perms) {
+              final byModule = <String, List<Permission>>{};
+              for (final p in perms) {
+                byModule.putIfAbsent(p.module, () => []).add(p);
+              }
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final entry in byModule.entries)
+                    AppSection(
+                      label: Text(Labels.permissionModule(entry.key)),
+                      children: [
+                        for (final p in entry.value)
+                          AppTile(
+                            title: Text(Labels.permission(p.code)),
+                            subtitle: Text(
+                              p.code,
+                              textDirection: TextDirection.ltr,
+                              textAlign: TextAlign.end,
+                              style: AppText.caption.copyWith(
+                                color: AppColors.tertiaryLabel,
+                              ),
+                            ),
+                            details: p.ownerOnly
+                                ? const StatusPill(
+                                    S.permissionOwnerOnly,
+                                    tone: Tone.warning,
+                                  )
+                                : null,
                           ),
-                          details: p.ownerOnly
-                              ? const StatusPill(
-                                  S.permissionOwnerOnly,
-                                  tone: Tone.warning,
-                                )
-                              : null,
-                        ),
-                    ],
-                  ),
+                      ],
+                    ),
                 ],
-              ],
-            );
-          },
-        ),
-      ],
+              );
+            },
+          ),
+        ],
+      ),
     );
   }
 }

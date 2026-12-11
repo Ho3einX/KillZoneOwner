@@ -22,9 +22,37 @@ it calls only documented endpoints and never invents one.
 - Platform toolchains as usual for the targets you build: Chrome for web,
   Android SDK for Android, Xcode for iOS.
 
-Main packages: `forui` (UI kit), `go_router`, `flutter_riverpod` 3, `dio`,
+Main packages: `cupertino_ui` + `cupertino_icons` (iOS widgets and SF-style glyphs), `go_router`, `flutter_riverpod` 3, `dio`,
 `flutter_secure_storage`, `shamsi_date`, `uuid`, `intl`, and `file_picker`, `archive`, `crypto` for reading release APKs. Tests use
 `flutter_test` (and `mocktail` is available).
+
+## Design
+
+The console follows iOS (dark mode) conventions on every platform:
+
+- **Navigation** — a translucent tab bar on phones and tablets, an iPadOS-style
+  sidebar from 900 px; translucent navigation bars with large titles that
+  collapse on scroll (kept large in landscape on tablets/desktop).
+- **Content** — inset-grouped sections and rows (`AppSection` / `AppTile`),
+  segmented controls for tabs, capsule filters, action sheets instead of
+  drop-downs, Cupertino alerts, iOS switches, bottom sheets on phones and
+  centred form sheets on wide screens.
+- **Responsive** — size classes (compact / regular / wide), wider margins on
+  tablets, two-column layouts and adaptive grids for dashboards, detail and
+  config pages; content is width-capped so forms stay readable on desktop.
+- **Keyboard** — handled in exactly one place per screen (`AppPage`, the sheet
+  frame, `AuthScaffold`): the layout shrinks once by the keyboard height, the
+  tab bar hides while the keyboard is up, sheets rise above it, scroll views
+  dismiss it on drag and tapping outside a field closes it.
+
+Building blocks live in `lib/core/widgets/` (`kit.dart`, `app_page.dart`,
+`sheet.dart`, `feedback.dart`, `common.dart`) and `lib/core/theme/`
+(`app_theme.dart` colours/type ramp, `app_icons.dart`). Screenshots of every
+screen (phone, tablet, keyboard open) can be rendered with fake data:
+
+```bash
+flutter test tool/shots_test.dart   # → build/shots/*.png
+```
 
 ## Setup
 

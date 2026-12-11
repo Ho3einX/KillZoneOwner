@@ -26,6 +26,13 @@ abstract final class S {
   static const next = 'بعدی';
   static const previous = 'قبلی';
   static const search = 'جست‌وجو';
+  static const select = 'انتخاب کنید';
+  static const clearSelection = 'پاک کردن انتخاب';
+  static const showPassword = 'نمایش رمز عبور';
+  static const hidePassword = 'پنهان کردن رمز عبور';
+  static const tabsLabel = 'بخش‌ها';
+  static const selectAll = 'انتخاب همه';
+  static const deselectAll = 'لغو همه';
   static const apply = 'اعمال';
   static const refresh = 'به‌روزرسانی';
   static const all = 'همه';

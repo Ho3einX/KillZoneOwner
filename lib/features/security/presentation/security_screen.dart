@@ -1,12 +1,13 @@
-import 'package:flutter/services.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/l10n/fa.dart';
-import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/kit.dart';
 import 'ip_blocks_view.dart';
 import 'sessions_view.dart';
+
+enum _SecurityTab { ipBlocks, sessions }
 
 /// Security hub: IP blocklist and session management.
 class SecurityScreen extends StatefulWidget {
@@ -17,36 +18,45 @@ class SecurityScreen extends StatefulWidget {
 }
 
 class _SecurityScreenState extends State<SecurityScreen> {
-  int _tab = 0;
+  _SecurityTab _tab = _SecurityTab.ipBlocks;
 
   @override
   Widget build(BuildContext context) => AppPage(
     title: S.navSecurity,
-    scrollable: false,
+    refreshable: true,
+    maxWidth: 900,
     actions: [
-      if (_tab == 0)
-        FHeaderAction(
-          icon: const Icon(FLucideIcons.plus),
+      if (_tab == _SecurityTab.ipBlocks)
+        HeaderAction(
+          icon: AppIcons.add,
           semanticsLabel: S.ipBlockCreate,
           onPress: () => showBlockIpSheet(context),
         ),
     ],
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(Insets.page, 8, Insets.page, 0),
-      child: FTabs(
-        expands: true,
-        control: FTabControl.lifted(
-          index: _tab,
-          onChange: (i) {
-            HapticFeedback.selectionClick();
-            setState(() => _tab = i);
-          },
-        ),
-        children: const [
-          FTabEntry(label: Text(S.ipBlocksTitle), child: IpBlocksView()),
-          FTabEntry(label: Text(S.sessionsTitle), child: SessionsView()),
-        ],
-      ),
+    bottom: AppSegmented<_SecurityTab>(
+      value: _tab,
+      segments: const {
+        _SecurityTab.ipBlocks: S.ipBlocksTitle,
+        _SecurityTab.sessions: S.sessionsTitle,
+      },
+      onChanged: (t) => setState(() => _tab = t),
+    ),
+    // Both tabs stay alive so filters and lookups survive switching.
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final t in _SecurityTab.values)
+          Offstage(
+            offstage: t != _tab,
+            child: TickerMode(
+              enabled: t == _tab,
+              child: switch (t) {
+                _SecurityTab.ipBlocks => const IpBlocksView(),
+                _SecurityTab.sessions => const SessionsView(),
+              },
+            ),
+          ),
+      ],
     ),
   );
 }
@@ -62,10 +72,8 @@ class SessionsScreen extends StatelessWidget {
   Widget build(BuildContext context) => AppPage(
     title: S.sessionsTitle,
     nested: true,
-    scrollable: false,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(horizontal: Insets.page),
-      child: SessionsView(accountType: accountType, accountId: accountId),
-    ),
+    refreshable: true,
+    maxWidth: 900,
+    child: SessionsView(accountType: accountType, accountId: accountId),
   );
 }

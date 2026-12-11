@@ -1,17 +1,16 @@
-import 'package:flutter/services.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../api/json.dart';
 import '../format/persian_format.dart';
 import '../l10n/fa.dart';
+import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 import 'app_page.dart';
+import 'kit.dart';
 
-/// Tone of a [StatusPill].
-enum Tone { success, warning, danger, info, neutral }
+export 'kit.dart';
 
-/// Rounded coloured status label (iOS-style tinted pill).
+/// Rounded tinted status label.
 class StatusPill extends StatelessWidget {
   const StatusPill(this.label, {super.key, this.tone = Tone.neutral});
 
@@ -20,43 +19,36 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (fg, bg) = switch (tone) {
-      Tone.success => (AppColors.green, AppColors.greenSoft),
-      Tone.warning => (AppColors.orange, AppColors.orangeSoft),
-      Tone.danger => (AppColors.red, AppColors.redSoft),
-      Tone.info => (AppColors.blue, AppColors.blueSoft),
-      Tone.neutral => (
-        context.theme.colors.mutedForeground,
-        context.theme.colors.secondary,
-      ),
-    };
+    final c = tone.color;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2.5),
       decoration: BoxDecoration(
-        color: bg,
+        color: c.withValues(alpha: tone == Tone.neutral ? 0.22 : 0.18),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         label,
-        style: context.theme.typography.body.xs2.copyWith(
-          color: fg,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: AppText.caption.copyWith(
+          color: tone == Tone.neutral ? AppColors.secondaryLabel : c,
           fontWeight: FontWeight.w600,
-          height: 1.4,
+          height: 1.45,
         ),
       ),
     );
   }
 }
 
-/// Read-only label/value tile for detail screens.
-FTile infoTile(
+/// Read-only label/value row for detail screens.
+AppTile infoTile(
   BuildContext context, {
   required String label,
   required String value,
   IconData? icon,
   bool ltrValue = false,
-}) => FTile(
-  prefix: icon == null ? null : Icon(icon),
+}) => AppTile(
+  prefix: icon == null ? null : Icon(icon, color: AppColors.secondaryLabel),
   title: Text(label),
   details: Text(
     value,
@@ -65,8 +57,8 @@ FTile infoTile(
   ),
 );
 
-/// Navigable tile with a directional chevron.
-FTile navTile(
+/// Navigable row with a coloured icon badge and a disclosure chevron.
+AppTile navTile(
   BuildContext context, {
   required String title,
   String? subtitle,
@@ -74,37 +66,18 @@ FTile navTile(
   Color? iconColor,
   Widget? details,
   required VoidCallback onPress,
-}) => FTile(
-  prefix: icon == null ? null : _IconBadge(icon: icon, color: iconColor),
+}) => AppTile(
+  prefix: icon == null
+      ? null
+      : IconBadge(icon: icon, color: iconColor ?? AppColors.blue),
   title: Text(title),
-  subtitle: subtitle == null ? null : Text(subtitle),
+  subtitle: subtitle == null
+      ? null
+      : Text(subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
   details: details,
-  suffix: Icon(forwardIcon(context)),
-  onPress: () {
-    HapticFeedback.selectionClick();
-    onPress();
-  },
+  chevron: true,
+  onPress: onPress,
 );
-
-class _IconBadge extends StatelessWidget {
-  const _IconBadge({required this.icon, this.color});
-  final IconData icon;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? AppColors.blue;
-    return Container(
-      width: 30,
-      height: 30,
-      decoration: BoxDecoration(
-        color: c,
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(icon, size: 17, color: const Color(0xFFFFFFFF)),
-    );
-  }
-}
 
 /// Previous / next pager for paginated lists.
 class PagerBar extends StatelessWidget {
@@ -116,21 +89,26 @@ class PagerBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = pagination;
-    if (p == null || p.totalPages <= 1) {
-      return p == null
-          ? const SizedBox.shrink()
-          : _caption(
-              context,
-              tr(S.totalItems, {'count': PersianFormat.number(p.total)}),
-            );
+    if (p == null) return const SizedBox.shrink();
+    final total = Text(
+      tr(S.totalItems, {'count': PersianFormat.number(p.total)}),
+      style: AppText.footnote,
+      textAlign: TextAlign.center,
+    );
+    if (p.totalPages <= 1) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 4, bottom: 8),
+        child: Center(child: total),
+      );
     }
     return Padding(
-      padding: const EdgeInsets.only(top: Insets.gap),
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
       child: Row(
         children: [
-          FButton.icon(
+          AppIconButton(
+            icon: backIcon(context),
+            semanticsLabel: S.previous,
             onPress: p.hasPrevious ? () => onPage(p.page - 1) : null,
-            child: Icon(backIcon(context)),
           ),
           Expanded(
             child: Column(
@@ -140,41 +118,26 @@ class PagerBar extends StatelessWidget {
                     'page': PersianFormat.number(p.page),
                     'total': PersianFormat.number(p.totalPages),
                   }),
-                  style: context.theme.typography.body.sm,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  tr(S.totalItems, {'count': PersianFormat.number(p.total)}),
-                  style: context.theme.typography.body.xs2.copyWith(
-                    color: context.theme.colors.mutedForeground,
+                  style: AppText.subheadline.copyWith(
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
+                total,
               ],
             ),
           ),
-          FButton.icon(
+          AppIconButton(
+            icon: forwardIcon(context),
+            semanticsLabel: S.next,
             onPress: p.hasNext ? () => onPage(p.page + 1) : null,
-            child: Icon(forwardIcon(context)),
           ),
         ],
       ),
     );
   }
-
-  Widget _caption(BuildContext context, String text) => Padding(
-    padding: const EdgeInsets.only(top: Insets.gap),
-    child: Center(
-      child: Text(
-        text,
-        style: context.theme.typography.body.xs2.copyWith(
-          color: context.theme.colors.mutedForeground,
-        ),
-      ),
-    ),
-  );
 }
 
-/// Dashboard metric card.
+/// Dashboard metric card (Health-app style: tinted glyph, caption, figure).
 class StatCard extends StatelessWidget {
   const StatCard({
     super.key,
@@ -183,6 +146,7 @@ class StatCard extends StatelessWidget {
     this.icon,
     this.color = AppColors.blue,
     this.caption,
+    this.onPress,
   });
 
   final String label;
@@ -190,80 +154,94 @@ class StatCard extends StatelessWidget {
   final IconData? icon;
   final Color color;
   final String? caption;
+  final VoidCallback? onPress;
 
   @override
-  Widget build(BuildContext context) {
-    final t = context.theme;
-    return FCard(
-      child: Padding(
-        padding: const EdgeInsets.all(2),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => AppCard(
+    onPress: onPress,
+    padding: const EdgeInsets.fromLTRB(14, 12, 14, 13),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
           children: [
-            Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 16, color: color),
-                  const SizedBox(width: 6),
-                ],
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.typography.body.xs.copyWith(
-                      color: t.colors.mutedForeground,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(
-                value,
-                style: t.typography.body.xl.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            if (caption != null) ...[
-              const SizedBox(height: 4),
-              Text(
-                caption!,
-                style: t.typography.body.xs2.copyWith(
-                  color: t.colors.mutedForeground,
-                ),
-              ),
+            if (icon != null) ...[
+              Icon(icon, size: 16, color: color),
+              const SizedBox(width: 6),
             ],
+            Expanded(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppText.footnote.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            if (onPress != null)
+              const Icon(
+                AppIcons.forward,
+                size: 13,
+                color: AppColors.tertiaryLabel,
+              ),
           ],
         ),
-      ),
-    );
-  }
+        const SizedBox(height: 8),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            value,
+            style: AppText.title2.copyWith(
+              fontWeight: FontWeight.w800,
+              height: 1.2,
+            ),
+          ),
+        ),
+        if (caption != null) ...[
+          const SizedBox(height: 3),
+          Text(
+            caption!,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: AppText.caption,
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
-/// Responsive grid of equally sized children (2 columns on phones, 3–4 on
-/// tablets).
+/// Responsive grid of equally sized children: columns follow the available
+/// width (2 on phones, up to [maxColumns] on wide screens).
 class ResponsiveGrid extends StatelessWidget {
   const ResponsiveGrid({
     super.key,
     required this.children,
     this.minTileWidth = 160,
+    this.maxColumns = 4,
+    this.minColumns = 2,
+    this.spacing = 10,
   });
 
   final List<Widget> children;
   final double minTileWidth;
+  final int maxColumns;
+  final int minColumns;
+  final double spacing;
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final columns = (constraints.maxWidth / minTileWidth).floor().clamp(2, 4);
-      const spacing = 10.0;
-      final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      final columns = (constraints.maxWidth / minTileWidth).floor().clamp(
+        minColumns,
+        maxColumns,
+      );
+      final width =
+          (constraints.maxWidth - spacing * (columns - 1)) / columns - 0.01;
       return Wrap(
         spacing: spacing,
         runSpacing: spacing,
@@ -273,58 +251,48 @@ class ResponsiveGrid extends StatelessWidget {
   );
 }
 
-/// Text field bound to a controller with an optional (server) error.
-class AppTextField extends StatelessWidget {
-  const AppTextField({
+/// Lays [children] out in two columns on wide screens, one on phones.
+class TwoColumn extends StatelessWidget {
+  const TwoColumn({
     super.key,
-    required this.controller,
-    required this.label,
-    this.hint,
-    this.description,
-    this.error,
-    this.keyboardType,
-    this.textInputAction = TextInputAction.next,
-    this.ltr = false,
-    this.enabled = true,
-    this.maxLines = 1,
-    this.autofocus = false,
-    this.onSubmit,
-    this.onChange,
+    required this.start,
+    required this.end,
+    this.breakpoint = 860,
+    this.gap = 20,
   });
 
-  final TextEditingController controller;
-  final String label;
-  final String? hint;
-  final String? description;
-  final String? error;
-  final TextInputType? keyboardType;
-  final TextInputAction textInputAction;
-
-  /// Force left-to-right input (emails, IPs, identifiers).
-  final bool ltr;
-  final bool enabled;
-  final int maxLines;
-  final bool autofocus;
-  final ValueChanged<String>? onSubmit;
-  final ValueChanged<String>? onChange;
+  final List<Widget> start;
+  final List<Widget> end;
+  final double breakpoint;
+  final double gap;
 
   @override
-  Widget build(BuildContext context) => FTextField(
-    control: FTextFieldControl.managed(
-      controller: controller,
-      onChange: onChange == null ? null : (v) => onChange!(v.text),
-    ),
-    label: Text(label),
-    hint: hint,
-    description: description == null ? null : Text(description!),
-    error: error == null ? null : Text(error!),
-    keyboardType: keyboardType,
-    textInputAction: textInputAction,
-    textDirection: ltr ? TextDirection.ltr : null,
-    textAlign: TextAlign.start,
-    enabled: enabled,
-    maxLines: maxLines,
-    autofocus: autofocus,
-    onSubmit: onSubmit,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, c) {
+      if (c.maxWidth < breakpoint) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [...start, ...end],
+        );
+      }
+      return Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: start,
+            ),
+          ),
+          SizedBox(width: gap),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: end,
+            ),
+          ),
+        ],
+      );
+    },
   );
 }

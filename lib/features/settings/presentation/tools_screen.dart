@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/api/json.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -25,14 +25,11 @@ class ToolsScreen extends StatelessWidget {
   Widget build(BuildContext context) => const AppPage(
     title: S.toolsTitle,
     nested: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(S.smtpTest),
-        SmtpTestCard(),
-        SectionTitle(S.pushTest),
-        PushTestCard(),
-      ],
+    maxWidth: 980,
+    child: TwoColumn(
+      breakpoint: 760,
+      start: [SmtpTestCard(), Gap(Insets.section)],
+      end: [PushTestCard()],
     ),
   );
 }
@@ -95,29 +92,23 @@ class _SmtpTestCardState extends ConsumerState<SmtpTestCard> {
   }
 
   @override
-  Widget build(BuildContext context) => FCard(
+  Widget build(BuildContext context) => AppCard(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          S.smtpTestBody,
-          style: context.theme.typography.body.sm.copyWith(
-            color: context.theme.colors.mutedForeground,
-            height: 1.7,
-          ),
+        const _CardHeader(
+          icon: AppIcons.mail,
+          color: AppColors.blue,
+          title: S.smtpTest,
+          body: S.smtpTestBody,
         ),
-        const Gap(12),
+        const Gap(16),
         if (_errors.general != null) ErrorBanner(_errors.general!),
         if (_success != null)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: FAlert(
-              icon: const Icon(
-                FLucideIcons.circleCheck,
-                color: AppColors.green,
-              ),
-              title: Text(_success!),
-            ),
+            child: AppBanner(tone: Tone.success, title: Text(_success!)),
           ),
         AppTextField(
           controller: _email,
@@ -131,7 +122,7 @@ class _SmtpTestCardState extends ConsumerState<SmtpTestCard> {
         const Gap(14),
         LoadingButton(
           label: S.smtpSend,
-          icon: FLucideIcons.send,
+          icon: AppIcons.send,
           loading: _busy,
           onPress: _send,
         ),
@@ -172,26 +163,22 @@ class _PushTestCardState extends ConsumerState<PushTestCard> {
   @override
   Widget build(BuildContext context) {
     final reason = _error == null ? null : J.map(_error!.data)['reason'];
-    return FCard(
+    return AppCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            S.pushTestBody,
-            style: context.theme.typography.body.sm.copyWith(
-              color: context.theme.colors.mutedForeground,
-              height: 1.7,
-            ),
+          const _CardHeader(
+            icon: AppIcons.bell,
+            color: AppColors.red,
+            title: S.pushTest,
+            body: S.pushTestBody,
           ),
-          const Gap(12),
+          const Gap(16),
           if (_result != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: FAlert(
-                icon: const Icon(
-                  FLucideIcons.circleCheck,
-                  color: AppColors.green,
-                ),
+              child: AppBanner(
+                tone: Tone.success,
                 title: Text(_result!.message),
                 subtitle: _result!.projectId == null
                     ? null
@@ -201,9 +188,8 @@ class _PushTestCardState extends ConsumerState<PushTestCard> {
           if (_error != null)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
-              child: FAlert(
-                variant: FAlertVariant.destructive,
-                icon: const Icon(FLucideIcons.circleAlert),
+              child: AppBanner(
+                tone: Tone.danger,
                 title: Text(_error!.message),
                 subtitle: reason == null
                     ? null
@@ -214,13 +200,46 @@ class _PushTestCardState extends ConsumerState<PushTestCard> {
             ),
           LoadingButton(
             label: S.pushRun,
-            icon: FLucideIcons.bell,
+            icon: AppIcons.bell,
             loading: _busy,
-            variant: FButtonVariant.outline,
+            variant: AppButtonVariant.secondary,
             onPress: _run,
           ),
         ],
       ),
     );
   }
+}
+
+class _CardHeader extends StatelessWidget {
+  const _CardHeader({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.body,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String body;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      IconBadge(icon: icon, color: color, size: 40),
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: AppText.headline),
+            const SizedBox(height: 2),
+            Text(body, style: AppText.footnote.copyWith(height: 1.65)),
+          ],
+        ),
+      ),
+    ],
+  );
 }

@@ -1,12 +1,12 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -44,7 +44,12 @@ class RankTiersScreen extends ConsumerWidget {
     } else {
       body = const LoadingView();
     }
-    return AppPage(title: S.tiersTitle, nested: true, child: body);
+    return AppPage(
+      title: S.tiersTitle,
+      nested: true,
+      maxWidth: 1000,
+      child: body,
+    );
   }
 }
 
@@ -218,112 +223,119 @@ class _TiersEditorState extends ConsumerState<_TiersEditor> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const InfoBanner(S.tiersBody),
         if (_general != null) ErrorBanner(_general!),
         if (_tiers.isEmpty)
-          const EmptyView(icon: FLucideIcons.trophy, title: S.tiersEmpty),
-        for (var i = 0; i < _tiers.length; i++) ...[
-          FCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 28,
-                      height: 28,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.blueSoft,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        PersianFormat.digits(i + 1),
-                        style: t.typography.body.sm.copyWith(
-                          color: AppColors.blue,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        tr(S.tierNumber, {'n': PersianFormat.digits(i + 1)}),
-                        style: t.typography.body.sm.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    FButton.icon(
-                      variant: FButtonVariant.ghost,
-                      semanticsLabel: S.tierRemove,
-                      onPress: _busy ? null : () => _remove(i),
-                      child: const Icon(
-                        FLucideIcons.trash2,
-                        color: AppColors.red,
-                      ),
-                    ),
-                  ],
-                ),
-                const Gap(10),
-                AppTextField(
-                  controller: _tiers[i].name,
-                  label: S.tierName,
-                  error: _errors['$i.name'],
-                ),
-                const Gap(10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _ReadOnlyValue(
-                        label: S.tierMin,
-                        value: _minOf(i) == null
-                            ? '—'
-                            : PersianFormat.number(_minOf(i)),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: AppTextField(
-                        controller: _tiers[i].max,
-                        label: S.tierMax,
-                        hint: S.tierMaxHint,
-                        keyboardType: TextInputType.number,
-                        ltr: true,
-                        error: _errors['$i.max'],
-                        onChange: (_) => setState(() {}),
-                      ),
-                    ),
-                  ],
-                ),
-                const Gap(10),
-                AppTextField(
-                  controller: _tiers[i].size,
-                  label: S.tierLeaderboard,
-                  hint: S.tierLeaderboardHint,
-                  keyboardType: TextInputType.number,
-                  ltr: true,
-                  error: _errors['$i.size'],
-                ),
-              ],
-            ),
-          ),
-          const Gap(12),
-        ],
-        FButton(
-          variant: FButtonVariant.outline,
-          prefix: const Icon(FLucideIcons.plus),
+          const EmptyView(icon: AppIcons.trophy, title: S.tiersEmpty),
+        ResponsiveGrid(
+          minTileWidth: 360,
+          minColumns: 1,
+          maxColumns: 2,
+          spacing: 12,
+          children: [for (var i = 0; i < _tiers.length; i++) _tierCard(i)],
+        ),
+        const Gap(16),
+        AppButton(
+          variant: AppButtonVariant.secondary,
+          prefix: const Icon(AppIcons.plus),
           onPress: _busy || _tiers.length >= 50 ? null : _add,
           child: const Text(S.tierAdd),
         ),
         const Gap(12),
         LoadingButton(label: S.saveChanges, loading: _busy, onPress: _save),
       ],
+    );
+  }
+
+  static const _tierColors = [
+    Color(0xFFB07A4F),
+    Color(0xFF8E9AAF),
+    AppColors.yellow,
+    AppColors.teal,
+    AppColors.purple,
+    AppColors.pink,
+  ];
+
+  Widget _tierCard(int i) {
+    final color = _tierColors[i % _tierColors.length];
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 32,
+                height: 32,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(AppIcons.trophy, size: 18, color: color),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  tr(S.tierNumber, {'n': PersianFormat.digits(i + 1)}),
+                  style: AppText.headline,
+                ),
+              ),
+              AppIconButton(
+                icon: AppIcons.trash,
+                color: AppColors.red,
+                semanticsLabel: S.tierRemove,
+                onPress: _busy ? null : () => _remove(i),
+              ),
+            ],
+          ),
+          const Gap(12),
+          AppTextField(
+            controller: _tiers[i].name,
+            label: S.tierName,
+            error: _errors['$i.name'],
+          ),
+          const Gap(12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _ReadOnlyValue(
+                  label: S.tierMin,
+                  value: _minOf(i) == null
+                      ? '—'
+                      : PersianFormat.number(_minOf(i)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: AppTextField(
+                  controller: _tiers[i].max,
+                  label: S.tierMax,
+                  hint: S.tierMaxHint,
+                  keyboardType: TextInputType.number,
+                  ltr: true,
+                  error: _errors['$i.max'],
+                  onChange: (_) => setState(() {}),
+                ),
+              ),
+            ],
+          ),
+          const Gap(12),
+          AppTextField(
+            controller: _tiers[i].size,
+            label: S.tierLeaderboard,
+            hint: S.tierLeaderboardHint,
+            keyboardType: TextInputType.number,
+            ltr: true,
+            error: _errors['$i.size'],
+          ),
+        ],
+      ),
     );
   }
 }
@@ -336,23 +348,27 @@ class _ReadOnlyValue extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: t.typography.body.sm.copyWith(fontWeight: FontWeight.w500),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 6),
+          child: Text(
+            label,
+            style: AppText.footnote.copyWith(fontWeight: FontWeight.w600),
+          ),
         ),
-        const SizedBox(height: 8),
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
           decoration: BoxDecoration(
-            color: t.colors.secondary,
-            borderRadius: BorderRadius.circular(10),
+            color: AppColors.fillQuaternary,
+            borderRadius: BorderRadius.circular(11),
           ),
-          child: Text(value, style: t.typography.body.sm),
+          child: Text(
+            value,
+            style: AppText.body.copyWith(color: AppColors.secondaryLabel),
+          ),
         ),
       ],
     );

@@ -1,15 +1,15 @@
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/router/routes.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -33,14 +33,13 @@ class SettingsHomeScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Gap(8),
-          FTileGroup(
+          AppSection(
             children: [
               navTile(
                 context,
                 title: S.modulesTitle,
                 subtitle: S.settingsModulesShortcut,
-                icon: FLucideIcons.toggleLeft,
+                icon: AppIcons.moduleOff,
                 iconColor: AppColors.green,
                 onPress: () => context.push(Routes.modules),
               ),
@@ -48,17 +47,17 @@ class SettingsHomeScreen extends ConsumerWidget {
                 context,
                 title: S.toolsTitle,
                 subtitle: '${S.smtpTest} · ${S.pushTest}',
-                icon: FLucideIcons.send,
+                icon: AppIcons.send,
                 iconColor: AppColors.orange,
                 onPress: () => context.push(Routes.tools),
               ),
             ],
           ),
-          const SectionTitle(S.settingsGroups),
           AsyncBody(
             value: value,
             onRetry: () => ref.invalidate(allSettingsProvider),
-            data: (groups) => FTileGroup(
+            data: (groups) => AppSection(
+              label: const Text(S.settingsGroups),
               children: [
                 for (final g in groups.where((g) => g.group != 'modules'))
                   _groupTile(context, g),
@@ -70,7 +69,7 @@ class SettingsHomeScreen extends ConsumerWidget {
     );
   }
 
-  FTile _groupTile(BuildContext context, SettingsGroup g) {
+  AppTile _groupTile(BuildContext context, SettingsGroup g) {
     final spec = groupSpec(g.group);
     return navTile(
       context,
@@ -101,6 +100,7 @@ class SettingsGroupScreen extends ConsumerWidget {
     return AppPage(
       title: spec.title,
       nested: true,
+      maxWidth: Insets.maxFormWidth + 80,
       child: AsyncBody(
         value: value,
         onRetry: () => ref.invalidate(settingsGroupProvider(group)),
@@ -256,21 +256,10 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
       children: [
         if (spec.description != null) InfoBanner(spec.description!),
         if (widget.data.sensitive)
-          const InfoBanner(S.settingsSensitiveNote, icon: FLucideIcons.lock),
+          const InfoBanner(S.settingsSensitiveNote, icon: AppIcons.lock),
         if (_general != null) ErrorBanner(_general!),
-        for (final key in _orderedKeys) ...[
-          SettingFieldEditor(
-            key: ValueKey('${spec.key}.$key.$_epoch'),
-            spec: fieldSpec(spec, key, widget.data.values[key]),
-            value: _draft[key],
-            error: _fieldErrors[key],
-            onChanged: (v) => setState(() {
-              _draft[key] = v;
-              _fieldErrors.remove(key);
-            }),
-          ),
-          const Gap(16),
-        ],
+        const Gap(4),
+        ..._fields(spec),
         const Gap(8),
         LoadingButton(
           label: S.saveChanges,
@@ -279,8 +268,8 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
         ),
         if (dirty) ...[
           const Gap(8),
-          FButton(
-            variant: FButtonVariant.ghost,
+          AppButton(
+            variant: AppButtonVariant.ghost,
             onPress: _busy
                 ? null
                 : () => setState(() {
@@ -293,14 +282,50 @@ class _GroupEditorState extends ConsumerState<_GroupEditor> {
           ),
         ],
         if (spec.key == 'smtp') ...[
-          const SectionTitle(S.toolsTitle),
+          const Gap(Insets.section),
           const SmtpTestCard(),
         ],
         if (spec.key == 'firebase') ...[
-          const SectionTitle(S.toolsTitle),
+          const Gap(Insets.section),
           const PushTestCard(),
         ],
       ],
     );
+  }
+
+  /// Field editors in schema order; consecutive on/off settings share one
+  /// grouped section, like a Settings.app page.
+  List<Widget> _fields(GroupSpec spec) {
+    final out = <Widget>[];
+    final switches = <Widget>[];
+    void flush() {
+      if (switches.isEmpty) return;
+      out.add(AppSection(children: [...switches]));
+      switches.clear();
+    }
+
+    for (final key in _orderedKeys) {
+      final field = fieldSpec(spec, key, widget.data.values[key]);
+      final editor = SettingFieldEditor(
+        key: ValueKey('${spec.key}.$key.$_epoch'),
+        spec: field,
+        value: _draft[key],
+        error: _fieldErrors[key],
+        onChanged: (v) => setState(() {
+          _draft[key] = v;
+          _fieldErrors.remove(key);
+        }),
+      );
+      if (field.kind == FieldKind.boolean) {
+        switches.add(editor);
+      } else {
+        flush();
+        out.add(
+          Padding(padding: const EdgeInsets.only(bottom: 20), child: editor),
+        );
+      }
+    }
+    flush();
+    return out;
   }
 }

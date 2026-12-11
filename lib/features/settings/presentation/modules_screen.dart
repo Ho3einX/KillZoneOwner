@@ -1,13 +1,13 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/state_views.dart';
 import '../data/settings_repository.dart';
@@ -23,6 +23,7 @@ class ModulesScreen extends ConsumerWidget {
     return AppPage(
       title: S.modulesTitle,
       nested: true,
+      maxWidth: Insets.maxFormWidth + 80,
       onRefresh: () => ref.refresh(modulesProvider.future),
       child: AsyncBody(
         value: value,
@@ -98,38 +99,32 @@ class _ModulesFormState extends ConsumerState<_ModulesForm> {
       children: [
         const InfoBanner(S.modulesBody),
         if (_error != null) ErrorBanner(_error!),
-        FTileGroup(
+        const Gap(4),
+        AppSection(
           children: [
             for (final key in _draft.keys)
-              FTile(
-                title: Text(Labels.module(key)),
-                subtitle: Text(
+              SwitchTile(
+                label: Text(Labels.module(key)),
+                description: Text(
                   key,
                   textDirection: TextDirection.ltr,
                   textAlign: TextAlign.end,
+                  style: AppText.caption.copyWith(
+                    color: AppColors.tertiaryLabel,
+                  ),
                 ),
-                suffix: FSwitch(
-                  value: _draft[key]!,
-                  onChange: _busy
-                      ? null
-                      : (v) {
-                          HapticFeedback.selectionClick();
-                          setState(() => _draft[key] = v);
-                        },
-                ),
+                value: _draft[key]!,
+                onChange: _busy ? null : (v) => setState(() => _draft[key] = v),
               ),
           ],
         ),
-        const Gap(20),
         if (changes > 0)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Center(
               child: Text(
                 tr(S.modulesUnsaved, {'count': PersianFormat.number(changes)}),
-                style: context.theme.typography.body.xs.copyWith(
-                  color: context.theme.colors.mutedForeground,
-                ),
+                style: AppText.footnote.copyWith(color: AppColors.orange),
               ),
             ),
           ),
@@ -140,8 +135,8 @@ class _ModulesFormState extends ConsumerState<_ModulesForm> {
         ),
         if (changes > 0) ...[
           const Gap(8),
-          FButton(
-            variant: FButtonVariant.ghost,
+          AppButton(
+            variant: AppButtonVariant.ghost,
             onPress: _busy
                 ? null
                 : () => setState(() => _draft = {...widget.values}),

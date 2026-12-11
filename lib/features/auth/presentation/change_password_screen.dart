@@ -1,11 +1,13 @@
+import 'package:cupertino_ui/cupertino_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/l10n/fa.dart';
+import '../../../core/theme/app_icons.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_page.dart';
+import '../../../core/widgets/kit.dart';
 import '../../../core/widgets/feedback.dart';
 import '../../../core/widgets/form_errors.dart';
 import '../../../core/widgets/state_views.dart';
@@ -86,59 +88,60 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final body = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        InfoBanner(
-          widget.forced ? S.changePasswordForcedBody : S.changePasswordHint,
-          icon: widget.forced ? FLucideIcons.keyRound : FLucideIcons.info,
-        ),
-        if (widget.forced) const InfoBanner(S.changePasswordHint),
-        if (_errors.general != null) ErrorBanner(_errors.general!),
-        FTextField.password(
-          control: FTextFieldControl.managed(controller: _current),
-          label: const Text(S.currentPassword),
-          error: _err('current_password'),
-        ),
-        const Gap(14),
-        FTextField.password(
-          control: FTextFieldControl.managed(controller: _next),
-          label: const Text(S.newPassword),
-          autofillHints: const [AutofillHints.newPassword],
-          error: _err('new_password'),
-        ),
-        const Gap(14),
-        FTextField.password(
-          control: FTextFieldControl.managed(controller: _repeat),
-          label: const Text(S.repeatNewPassword),
-          autofillHints: const [AutofillHints.newPassword],
-          textInputAction: TextInputAction.done,
-          onSubmit: (_) => _submit(),
-          error: _err('repeat'),
-        ),
-        const Gap(22),
-        LoadingButton(
-          label: S.changePassword,
-          loading: _busy,
-          onPress: _submit,
-        ),
-        if (widget.forced) ...[
-          const Gap(10),
-          FButton(
-            variant: FButtonVariant.ghost,
-            onPress: () => ref.read(authControllerProvider.notifier).logout(),
-            child: const Text(S.logout),
+    final body = AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          InfoBanner(
+            widget.forced ? S.changePasswordForcedBody : S.changePasswordHint,
+            icon: widget.forced ? AppIcons.key : AppIcons.info,
           ),
+          if (widget.forced) const InfoBanner(S.changePasswordHint),
+          if (_errors.general != null) ErrorBanner(_errors.general!),
+          const Gap(6),
+          AppTextField.password(
+            controller: _current,
+            label: S.currentPassword,
+            error: _errors['current_password'],
+          ),
+          const Gap(16),
+          AppTextField.password(
+            controller: _next,
+            label: S.newPassword,
+            autofillHints: const [AutofillHints.newPassword],
+            error: _errors['new_password'],
+          ),
+          const Gap(16),
+          AppTextField.password(
+            controller: _repeat,
+            label: S.repeatNewPassword,
+            autofillHints: const [AutofillHints.newPassword],
+            textInputAction: TextInputAction.done,
+            onSubmit: (_) => _submit(),
+            error: _errors['repeat'],
+          ),
+          const Gap(26),
+          LoadingButton(
+            label: S.changePassword,
+            loading: _busy,
+            onPress: _submit,
+          ),
+          if (widget.forced) ...[
+            const Gap(8),
+            AppButton(
+              variant: AppButtonVariant.ghost,
+              onPress: () => ref.read(authControllerProvider.notifier).logout(),
+              child: const Text(S.logout),
+            ),
+          ],
         ],
-      ],
+      ),
     );
     return AppPage(
       title: widget.forced ? S.changePasswordForcedTitle : S.changePassword,
       nested: !widget.forced,
+      maxWidth: Insets.maxFormWidth,
       child: body,
     );
   }
-
-  Widget? _err(String field) =>
-      _errors[field] == null ? null : Text(_errors[field]!);
 }
