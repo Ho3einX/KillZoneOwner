@@ -1,14 +1,14 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
 import 'package:go_router/go_router.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -50,11 +50,16 @@ class RoleEditorScreen extends ConsumerWidget {
         }
         if (role == null) {
           content = const EmptyView(
-            icon: FLucideIcons.keyRound,
+            icon: AppIcons.key,
             title: S.errorTitle,
             message: S.roleNotFound,
           );
-          return AppPage(title: title, nested: true, child: content);
+          return AppPage(
+            title: title,
+            nested: true,
+            maxWidth: Insets.maxFormWidth + 80,
+            child: content,
+          );
         }
       }
       content = _RoleForm(
@@ -63,7 +68,12 @@ class RoleEditorScreen extends ConsumerWidget {
         permissions: perms.requireValue,
       );
     }
-    return AppPage(title: title, nested: true, child: content);
+    return AppPage(
+      title: title,
+      nested: true,
+      maxWidth: Insets.maxFormWidth + 80,
+      child: content,
+    );
   }
 }
 
@@ -198,7 +208,6 @@ class _RoleFormState extends ConsumerState<_RoleForm> {
     for (final p in widget.permissions) {
       byModule.putIfAbsent(p.module, () => []).add(p);
     }
-    final t = context.theme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -214,65 +223,25 @@ class _RoleFormState extends ConsumerState<_RoleForm> {
           controller: _description,
           label: '${S.roleDescription} (${S.optional})',
           maxLines: 3,
+          minLines: 2,
           textInputAction: TextInputAction.newline,
           error: _errors['description'],
         ),
+        const Gap(Insets.section),
         SectionTitle(
           S.rolePermissions,
-          trailing: Text(
+          trailing: StatusPill(
             tr(S.selectedCount, {
               'count': PersianFormat.number(_selected.length),
             }),
-            style: t.typography.body.xs.copyWith(color: AppColors.blue),
+            tone: Tone.info,
           ),
         ),
         if (_errors['permissions'] != null)
           ErrorBanner(_errors['permissions']!),
-        for (final entry in byModule.entries) ...[
-          Padding(
-            padding: const EdgeInsets.only(top: 10, bottom: 6),
-            child: Text(
-              Labels.permissionModule(entry.key),
-              style: t.typography.body.xs.copyWith(
-                color: t.colors.mutedForeground,
-              ),
-            ),
-          ),
-          FTileGroup(
-            children: [
-              for (final p in entry.value)
-                FTile(
-                  enabled: !p.ownerOnly,
-                  title: Text(Labels.permission(p.code)),
-                  subtitle: Text(
-                    p.code,
-                    textDirection: TextDirection.ltr,
-                    textAlign: TextAlign.end,
-                  ),
-                  details: p.ownerOnly
-                      ? const StatusPill(
-                          S.permissionOwnerOnly,
-                          tone: Tone.warning,
-                        )
-                      : null,
-                  suffix: _selected.contains(p.code)
-                      ? const Icon(FLucideIcons.check, color: AppColors.blue)
-                      : const SizedBox(width: 24),
-                  onPress: p.ownerOnly
-                      ? null
-                      : () {
-                          HapticFeedback.selectionClick();
-                          setState(() {
-                            _selected.contains(p.code)
-                                ? _selected.remove(p.code)
-                                : _selected.add(p.code);
-                          });
-                        },
-                ),
-            ],
-          ),
-        ],
-        const Gap(24),
+        for (final entry in byModule.entries)
+          _moduleSection(entry.key, entry.value),
+        const Gap(8),
         LoadingButton(
           label: _role == null ? S.create : S.saveChanges,
           loading: _busy,
@@ -280,13 +249,78 @@ class _RoleFormState extends ConsumerState<_RoleForm> {
         ),
         if (_role != null && !_role!.isBuiltin) ...[
           const Gap(10),
-          FButton(
-            variant: FButtonVariant.destructive,
+          AppButton(
+            variant: AppButtonVariant.destructiveSoft,
             onPress: _busy ? null : _delete,
-            prefix: const Icon(FLucideIcons.trash2),
+            prefix: const Icon(AppIcons.trash),
             child: const Text(S.roleDelete),
           ),
         ],
+      ],
+    );
+  }
+
+  Widget _moduleSection(String module, List<Permission> perms) {
+    final selectable = [
+      for (final p in perms)
+        if (!p.ownerOnly) p.code,
+    ];
+    final allOn = selectable.isNotEmpty && selectable.every(_selected.contains);
+    return AppSection(
+      label: Text(Labels.permissionModule(module)),
+      trailing: selectable.isEmpty
+          ? null
+          : Pressable(
+              onPress: () {
+                HapticFeedback.selectionClick();
+                setState(() {
+                  allOn
+                      ? _selected.removeAll(selectable)
+                      : _selected.addAll(selectable);
+                });
+              },
+              child: Text(
+                allOn ? S.deselectAll : S.selectAll,
+                style: AppText.footnote.copyWith(
+                  color: AppColors.blue,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+      children: [
+        for (final p in perms)
+          AppTile(
+            enabled: !p.ownerOnly,
+            title: Text(Labels.permission(p.code)),
+            subtitle: Text(
+              p.code,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.end,
+              style: AppText.caption.copyWith(color: AppColors.tertiaryLabel),
+            ),
+            details: p.ownerOnly
+                ? const StatusPill(S.permissionOwnerOnly, tone: Tone.warning)
+                : null,
+            chevron: false,
+            suffix: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 150),
+              child: _selected.contains(p.code)
+                  ? const Icon(
+                      AppIcons.check,
+                      key: ValueKey(true),
+                      color: AppColors.blue,
+                      size: 21,
+                    )
+                  : const SizedBox(key: ValueKey(false), width: 21),
+            ),
+            onPress: p.ownerOnly
+                ? null
+                : () => setState(() {
+                    _selected.contains(p.code)
+                        ? _selected.remove(p.code)
+                        : _selected.add(p.code);
+                  }),
+          ),
       ],
     );
   }
