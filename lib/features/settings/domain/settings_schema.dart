@@ -1,8 +1,8 @@
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/l10n/labels.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 
 /// How a settings value is edited.
 enum FieldKind {
@@ -104,7 +104,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'app',
     'اطلاعات برنامه',
-    FLucideIcons.layoutGrid,
+    AppIcons.grid,
     AppColors.blue,
     description: 'نام، ایمیل پشتیبانی و منطقه زمانی نمایش.',
     fields: [
@@ -136,7 +136,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'maintenance',
     'حالت تعمیر و نگهداری',
-    FLucideIcons.server,
+    AppIcons.server,
     AppColors.orange,
     description: 'در این حالت، بخش‌های کاربران موقتاً در دسترس نیستند.',
     fields: [
@@ -146,7 +146,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'otp',
     'کد تأیید یک‌بارمصرف',
-    FLucideIcons.keyRound,
+    AppIcons.key,
     AppColors.purple,
     description: 'اعتبار، محدودیت‌ها و فاصله ارسال کدهای ورود کاربران.',
     fields: [
@@ -207,7 +207,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'auth',
     'احراز هویت',
-    FLucideIcons.lock,
+    AppIcons.lock,
     AppColors.blue,
     description: 'طول عمر توکن‌های دسترسی، تمدید و ثبت‌نام.',
     fields: [
@@ -236,7 +236,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'sessions',
     'نشست‌های کاربران',
-    FLucideIcons.monitorSmartphone,
+    AppIcons.devices,
     AppColors.teal,
     fields: [
       const FieldSpec(
@@ -250,7 +250,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'admin_security',
     'امنیت ورود کارکنان',
-    FLucideIcons.shieldCheck,
+    AppIcons.shieldCheck,
     AppColors.green,
     description: 'قفل موقت پس از تلاش‌های ناموفق و تغییر رمز توسط مدیران.',
     fields: [
@@ -283,7 +283,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'ip_protection',
     'محافظت خودکار IP',
-    FLucideIcons.shieldBan,
+    AppIcons.ipBlock,
     AppColors.red,
     description: 'مسدودسازی خودکار نشانی‌های مشکوک.',
     fields: [
@@ -321,7 +321,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'rate_limits',
     'محدودیت نرخ درخواست',
-    FLucideIcons.gauge,
+    AppIcons.gauge,
     AppColors.orange,
     description: 'برای هر گروه: حداکثر تعداد درخواست در یک بازه زمانی.',
     fields: [
@@ -338,7 +338,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'wallet',
     'کیف پول و برداشت',
-    FLucideIcons.wallet,
+    AppIcons.wallet,
     AppColors.green,
     fields: [
       const FieldSpec(
@@ -379,7 +379,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'deposits',
     'واریز',
-    FLucideIcons.wallet,
+    AppIcons.wallet,
     AppColors.teal,
     fields: [
       const FieldSpec(
@@ -409,7 +409,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'fees',
     'کارمزد پلتفرم',
-    FLucideIcons.chartColumn,
+    AppIcons.chart,
     AppColors.purple,
     description: 'حداقل ≤ پیش‌فرض ≤ حداکثر ≤ ۱۰۰۰۰ واحد پایه.',
     fields: [
@@ -439,7 +439,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'rooms',
     'اتاق‌ها',
-    FLucideIcons.layers,
+    AppIcons.layers,
     AppColors.blue,
     fields: [
       const FieldSpec(
@@ -479,7 +479,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'teams',
     'تیم‌ها',
-    FLucideIcons.users,
+    AppIcons.users,
     AppColors.green,
     fields: [
       const FieldSpec(
@@ -501,7 +501,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'seasons',
     'فصل‌ها',
-    FLucideIcons.calendar,
+    AppIcons.calendar,
     AppColors.orange,
     fields: [
       const FieldSpec(
@@ -518,7 +518,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'rankings',
     'رتبه‌بندی',
-    FLucideIcons.trophy,
+    AppIcons.trophy,
     AppColors.orange,
     fields: [
       const FieldSpec(
@@ -536,7 +536,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'uploads',
     'بارگذاری فایل',
-    FLucideIcons.layers,
+    AppIcons.layers,
     AppColors.teal,
     fields: [
       const FieldSpec(
@@ -561,7 +561,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'tickets',
     'تیکت‌ها',
-    FLucideIcons.ticket,
+    AppIcons.ticket,
     AppColors.blue,
     fields: [
       const FieldSpec(
@@ -580,7 +580,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'banners',
     'بنرها',
-    FLucideIcons.layoutGrid,
+    AppIcons.grid,
     AppColors.purple,
     fields: [
       FieldSpec(
@@ -601,7 +601,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'smtp',
     'ایمیل (SMTP)',
-    FLucideIcons.mail,
+    AppIcons.mail,
     AppColors.blue,
     description: 'برای ارسال اطلاعات ورود مدیران و کدهای تأیید.',
     fields: [
@@ -638,7 +638,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'firebase',
     'اعلان‌ها (Firebase)',
-    FLucideIcons.bell,
+    AppIcons.bell,
     AppColors.orange,
     fields: [
       const FieldSpec(
@@ -659,7 +659,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'avatars',
     'آواتارها',
-    FLucideIcons.users,
+    AppIcons.users,
     AppColors.teal,
     fields: [
       FieldSpec(
@@ -674,7 +674,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'privacy',
     'حریم خصوصی',
-    FLucideIcons.eye,
+    AppIcons.eye,
     AppColors.purple,
     description: 'مقادیر پیش‌فرض نمایش اطلاعات پروفایل کاربران جدید.',
     fields: [
@@ -696,7 +696,7 @@ final settingsSchema = <GroupSpec>[
   GroupSpec(
     'retention',
     'نگهداری داده‌ها',
-    FLucideIcons.clock,
+    AppIcons.clock,
     AppColors.teal,
     fields: [
       const FieldSpec(
@@ -730,11 +730,11 @@ GroupSpec groupSpec(String key) {
     return const GroupSpec(
       'modules',
       'ماژول‌ها',
-      FLucideIcons.toggleLeft,
+      AppIcons.moduleOff,
       AppColors.green,
     );
   }
-  return GroupSpec(key, key, FLucideIcons.slidersHorizontal, AppColors.blue);
+  return GroupSpec(key, key, AppIcons.sliders, AppColors.blue);
 }
 
 /// Spec for [key] in [group]; unknown keys are inferred from the value.

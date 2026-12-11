@@ -1,12 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/api/api_exception.dart';
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/l10n/labels.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/app_page.dart';
 import '../../../core/widgets/common.dart';
 import '../../../core/widgets/feedback.dart';
@@ -132,75 +132,66 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
   @override
   Widget build(BuildContext context) {
     final q = _query;
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(
-        parent: BouncingScrollPhysics(),
-      ),
-      padding: const EdgeInsets.only(top: 12, bottom: 48),
+    final body = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                S.sessionsLookupBody,
-                style: context.theme.typography.body.xs.copyWith(
-                  color: context.theme.colors.mutedForeground,
-                  height: 1.7,
-                ),
-              ),
-              const Gap(12),
-              FSelect<String>(
-                items: {
-                  Labels.accountType('user'): 'user',
-                  Labels.accountType('admin'): 'admin',
-                },
-                label: const Text(S.sessionsAccountType),
-                control: FSelectControl.lifted(
+        AppSection(
+          label: const Text(S.sessionsShow),
+          description: const Text(S.sessionsLookupBody),
+          children: [
+            AppTile(
+              title: const Text(S.sessionsAccountType),
+              chevron: false,
+              suffix: SizedBox(
+                width: 190,
+                child: AppSegmented<String>(
                   value: _type,
-                  onChange: (v) => setState(() => _type = v ?? 'user'),
+                  segments: {
+                    'user': Labels.accountType('user'),
+                    'admin': Labels.accountType('admin'),
+                  },
+                  onChanged: (v) => setState(() => _type = v),
                 ),
               ),
-              const Gap(12),
-              AppTextField(
-                controller: _id,
-                label: S.sessionsAccountId,
-                hint: '3d701d53-8759-4616-bedc-ddb2b4043d79',
-                ltr: true,
-                error: _idError,
-                textInputAction: TextInputAction.search,
-                onSubmit: (_) => _lookup(),
-              ),
-              const Gap(12),
-              FSwitch(
-                label: const Text(S.sessionsIncludeRevoked),
-                value: _includeRevoked,
-                onChange: (v) {
-                  setState(() {
-                    _includeRevoked = v;
-                    _page = 1;
-                  });
-                  _refreshQuery();
-                },
-              ),
-              const Gap(14),
-              FButton(
-                prefix: const Icon(FLucideIcons.search),
-                onPress: _lookup,
-                child: const Text(S.sessionsShow),
-              ),
-            ],
-          ),
+            ),
+            SwitchTile(
+              label: const Text(S.sessionsIncludeRevoked),
+              value: _includeRevoked,
+              onChange: (v) {
+                setState(() {
+                  _includeRevoked = v;
+                  _page = 1;
+                });
+                _refreshQuery();
+              },
+            ),
+          ],
+        ),
+        AppTextField(
+          controller: _id,
+          label: S.sessionsAccountId,
+          hint: '3d701d53-8759-4616-bedc-ddb2b4043d79',
+          ltr: true,
+          autocorrect: false,
+          error: _idError,
+          textInputAction: TextInputAction.search,
+          onSubmit: (_) => _lookup(),
+        ),
+        const Gap(14),
+        AppButton(
+          prefix: const Icon(AppIcons.search),
+          onPress: _lookup,
+          child: const Text(S.sessionsShow),
         ),
         if (q != null) ...[
-          const Gap(16),
+          const Gap(Insets.section),
           AsyncBody(
             value: ref.watch(sessionsProvider(q)),
             onRetry: () => ref.invalidate(sessionsProvider(q)),
             data: (page) {
               if (page.items.isEmpty) {
                 return const EmptyView(
-                  icon: FLucideIcons.monitorSmartphone,
+                  icon: AppIcons.devices,
                   title: S.sessionsEmpty,
                 );
               }
@@ -208,10 +199,16 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  for (final s in page.items) ...[
-                    _SessionCard(session: s, onRevoke: () => _revoke(s)),
-                    const Gap(10),
-                  ],
+                  ResponsiveGrid(
+                    minTileWidth: 340,
+                    minColumns: 1,
+                    maxColumns: 2,
+                    children: [
+                      for (final s in page.items)
+                        _SessionCard(session: s, onRevoke: () => _revoke(s)),
+                    ],
+                  ),
+                  const Gap(6),
                   PagerBar(
                     pagination: page.pagination,
                     onPage: (p) => setState(() {
@@ -221,9 +218,9 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
                   ),
                   if (anyActive) ...[
                     const Gap(16),
-                    FButton(
-                      variant: FButtonVariant.destructive,
-                      prefix: const Icon(FLucideIcons.logOut),
+                    AppButton(
+                      variant: AppButtonVariant.destructiveSoft,
+                      prefix: const Icon(AppIcons.logout),
                       onPress: _revokeAll,
                       child: const Text(S.sessionsRevokeAll),
                     ),
@@ -235,6 +232,12 @@ class _SessionsViewState extends ConsumerState<SessionsView> {
         ],
       ],
     );
+    return q == null
+        ? body
+        : PageRefresher(
+            onRefresh: () => ref.refresh(sessionsProvider(q).future),
+            child: body,
+          );
   }
 }
 
@@ -246,47 +249,43 @@ class _SessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     final s = session;
     final platform = [?s.os, ?s.osVersion].join(' ');
     Widget row(String label, String? value, {bool ltr = false}) => Padding(
-      padding: const EdgeInsets.only(top: 6),
+      padding: const EdgeInsets.only(top: 5),
       child: Row(
         children: [
-          Text(
-            label,
-            style: t.typography.body.xs.copyWith(
-              color: t.colors.mutedForeground,
-            ),
-          ),
-          const Spacer(),
-          Flexible(
+          Text(label, style: AppText.footnote),
+          const SizedBox(width: 12),
+          Expanded(
             child: Text(
               value ?? '—',
               textDirection: ltr ? TextDirection.ltr : null,
               textAlign: TextAlign.end,
-              style: t.typography.body.xs,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppText.footnote.copyWith(color: AppColors.label),
             ),
           ),
         ],
       ),
     );
-    return FCard(
+    return AppCard(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              Icon(
-                FLucideIcons.smartphone,
-                size: 18,
-                color: s.isRevoked ? t.colors.mutedForeground : AppColors.blue,
+              IconBadge(
+                icon: AppIcons.phone,
+                color: s.isRevoked ? AppColors.gray : AppColors.blue,
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   s.deviceName ?? S.sessionUnknownDevice,
-                  style: t.typography.body.sm.copyWith(
+                  style: AppText.subheadline.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -308,11 +307,11 @@ class _SessionCard extends StatelessWidget {
               platform,
               textDirection: TextDirection.ltr,
               textAlign: TextAlign.end,
-              style: t.typography.body.xs.copyWith(
-                color: t.colors.mutedForeground,
-              ),
+              style: AppText.footnote.copyWith(color: AppColors.secondaryLabel),
             ),
           ],
+          const SizedBox(height: 6),
+          Container(height: 0.5, color: AppColors.separator),
           row(S.sessionIp, s.ip, ltr: true),
           row(S.sessionLastIp, s.lastIp, ltr: true),
           row(S.sessionLoginAt, PersianFormat.dateTime(s.loginAt)),
@@ -323,10 +322,10 @@ class _SessionCard extends StatelessWidget {
             row(S.sessionRevokedAt, PersianFormat.dateTime(s.revokedAt)),
           if (!s.isRevoked) ...[
             const SizedBox(height: 12),
-            FButton(
-              variant: FButtonVariant.outline,
-              size: FButtonSizeVariant.sm,
-              prefix: const Icon(FLucideIcons.logOut),
+            AppButton(
+              variant: AppButtonVariant.destructiveSoft,
+              size: AppButtonSize.medium,
+              prefix: const Icon(AppIcons.logout),
               onPress: onRevoke,
               child: const Text(S.sessionRevoke),
             ),

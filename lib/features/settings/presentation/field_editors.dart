@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
-import 'package:forui/forui.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:cupertino_ui/cupertino_ui.dart';
 
 import '../../../core/format/persian_format.dart';
 import '../../../core/l10n/fa.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/app_icons.dart';
 import '../../../core/widgets/common.dart';
 import '../domain/settings_schema.dart';
 
@@ -224,16 +224,18 @@ class SettingFieldEditor extends StatelessWidget {
         return _Fieldset(
           label: spec.label,
           error: error,
-          child: FTileGroup(
+          child: AppSection(
+            margin: EdgeInsets.zero,
             children: [
               for (final o in {
                 ...spec.options.keys.whereType<String>(),
                 ...selected,
               })
-                FTile(
+                AppTile(
                   title: Text(spec.options[o] ?? o),
+                  chevron: false,
                   suffix: selected.contains(o)
-                      ? const Icon(FLucideIcons.check, color: AppColors.blue)
+                      ? const Icon(AppIcons.check, color: AppColors.blue)
                       : const SizedBox(width: 24),
                   onPress: () {
                     HapticFeedback.selectionClick();
@@ -253,7 +255,8 @@ class SettingFieldEditor extends StatelessWidget {
         return _Fieldset(
           label: spec.label,
           error: error,
-          child: Column(
+          child: AppSection(
+            margin: EdgeInsets.zero,
             children: [
               for (final k in keys)
                 _SwitchRow(
@@ -303,13 +306,18 @@ class SettingFieldEditor extends StatelessWidget {
                 initial: map['cancel_refund_bps'],
                 onChanged: (v) => onChanged({...map, 'cancel_refund_bps': v}),
               ),
-              const SizedBox(height: 10),
-              _SwitchRow(
-                label: S.settingsLeaveAllowed,
-                value: map['leave_allowed'] == true,
-                onChanged: (v) => onChanged({...map, 'leave_allowed': v}),
+              const SizedBox(height: 12),
+              AppSection(
+                margin: EdgeInsets.zero,
+                children: [
+                  _SwitchRow(
+                    label: S.settingsLeaveAllowed,
+                    value: map['leave_allowed'] == true,
+                    onChanged: (v) => onChanged({...map, 'leave_allowed': v}),
+                  ),
+                ],
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               IntInput(
                 label: S.settingsLeaveRefund,
                 description: S.settingsBpsHint,
@@ -366,22 +374,20 @@ class _Fieldset extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          label,
-          style: t.typography.body.sm.copyWith(fontWeight: FontWeight.w600),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(start: 4, bottom: 7),
+          child: Text(
+            label,
+            style: AppText.footnote.copyWith(fontWeight: FontWeight.w600),
+          ),
         ),
-        const SizedBox(height: 8),
         child,
         if (error != null) ...[
           const SizedBox(height: 6),
-          Text(
-            error!,
-            style: t.typography.body.xs.copyWith(color: t.colors.error),
-          ),
+          Text(error!, style: AppText.footnote.copyWith(color: AppColors.red)),
         ],
       ],
     );
@@ -404,17 +410,12 @@ class _SwitchRow extends StatelessWidget {
   final String? error;
 
   @override
-  Widget build(BuildContext context) => FCard(
-    child: FSwitch(
-      label: Text(label),
-      description: description == null ? null : Text(description!),
-      error: error == null ? null : Text(error!),
-      value: value,
-      onChange: (v) {
-        HapticFeedback.selectionClick();
-        onChanged(v);
-      },
-    ),
+  Widget build(BuildContext context) => SwitchTile(
+    label: Text(label),
+    description: description == null ? null : Text(description!),
+    error: error == null ? null : Text(error!),
+    value: value,
+    onChange: onChanged,
   );
 }
 
@@ -521,16 +522,13 @@ class _TextInputState extends State<_TextInput> {
   @override
   Widget build(BuildContext context) {
     if (widget.obscure) {
-      return FTextField.password(
-        control: FTextFieldControl.managed(
-          controller: _c,
-          onChange: (v) => widget.onChanged(v.text),
-        ),
-        label: Text(widget.label),
-        description: widget.description == null
-            ? null
-            : Text(widget.description!),
-        error: widget.error == null ? null : Text(widget.error!),
+      return AppTextField.password(
+        controller: _c,
+        label: widget.label,
+        description: widget.description,
+        error: widget.error,
+        autofillHints: const [],
+        onChange: widget.onChanged,
       );
     }
     return AppTextField(
@@ -566,19 +564,25 @@ class _ChoiceInput extends StatelessWidget {
     final nullable = spec.options.containsKey(null);
     final items = <String, String>{
       for (final e in spec.options.entries)
-        if (e.key != null) e.value: e.key!,
+        if (e.key != null) e.key!: e.value,
     };
     final current = value is String ? value as String : null;
-    if (current != null && !items.containsValue(current)) {
+    if (current != null && !items.containsKey(current)) {
       items[current] = current;
     }
-    return FSelect<String>(
-      items: items,
-      label: Text(spec.label),
-      hint: nullable ? spec.options[null] : null,
-      clearable: nullable,
-      forceErrorText: error,
-      control: FSelectControl.lifted(value: current, onChange: onChanged),
+    return AppSection(
+      margin: EdgeInsets.zero,
+      children: [
+        AppSelectTile<String>(
+          label: spec.label,
+          value: current,
+          options: items,
+          hint: nullable ? (spec.options[null] ?? S.select) : S.select,
+          clearable: nullable,
+          error: error,
+          onChanged: onChanged,
+        ),
+      ],
     );
   }
 }
@@ -595,12 +599,15 @@ class _MinMax extends StatelessWidget {
   final ValueChanged<Map<String, dynamic>> onChanged;
 
   @override
-  Widget build(BuildContext context) => FCard(
+  Widget build(BuildContext context) => AppCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(title, style: context.theme.typography.body.sm),
-        const SizedBox(height: 8),
+        Text(
+          title,
+          style: AppText.subheadline.copyWith(fontWeight: FontWeight.w600),
+        ),
+        const SizedBox(height: 10),
         Row(
           children: [
             Expanded(
@@ -670,7 +677,6 @@ class _StringListInputState extends State<_StringListInput> {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     return _Fieldset(
       label: widget.spec.label,
       error: widget.error,
@@ -680,9 +686,7 @@ class _StringListInputState extends State<_StringListInput> {
           if (widget.items.isEmpty)
             Text(
               S.settingsListEmpty,
-              style: t.typography.body.xs.copyWith(
-                color: t.colors.mutedForeground,
-              ),
+              style: AppText.footnote.copyWith(color: AppColors.secondaryLabel),
             )
           else
             Wrap(
@@ -690,19 +694,34 @@ class _StringListInputState extends State<_StringListInput> {
               runSpacing: 6,
               children: [
                 for (final item in widget.items)
-                  FBadge(
-                    variant: FBadgeVariant.secondary,
+                  Container(
+                    padding: const EdgeInsetsDirectional.fromSTEB(12, 5, 6, 5),
+                    decoration: BoxDecoration(
+                      color: AppColors.fillTertiary,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(item, textDirection: TextDirection.ltr),
+                        Text(
+                          item,
+                          textDirection: TextDirection.ltr,
+                          style: AppText.footnote.copyWith(
+                            color: AppColors.label,
+                          ),
+                        ),
                         const SizedBox(width: 4),
-                        GestureDetector(
-                          onTap: () {
+                        Pressable(
+                          onPress: () {
                             HapticFeedback.selectionClick();
                             widget.onChanged([...widget.items]..remove(item));
                           },
-                          child: const Icon(FLucideIcons.x, size: 14),
+                          semanticsLabel: S.remove,
+                          child: const Icon(
+                            AppIcons.clear,
+                            size: 17,
+                            color: AppColors.secondaryLabel,
+                          ),
                         ),
                       ],
                     ),
@@ -724,7 +743,15 @@ class _StringListInputState extends State<_StringListInput> {
                 ),
               ),
               const SizedBox(width: 8),
-              FButton.icon(onPress: _add, child: const Icon(FLucideIcons.plus)),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 4),
+                child: AppIconButton(
+                  icon: AppIcons.plus,
+                  size: 40,
+                  semanticsLabel: S.add,
+                  onPress: _add,
+                ),
+              ),
             ],
           ),
         ],
@@ -748,7 +775,6 @@ class _CardsInput extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final t = context.theme;
     return _Fieldset(
       label: label,
       error: error,
@@ -758,14 +784,12 @@ class _CardsInput extends StatelessWidget {
           if (cards.isEmpty)
             Text(
               S.settingsListEmpty,
-              style: t.typography.body.xs.copyWith(
-                color: t.colors.mutedForeground,
-              ),
+              style: AppText.footnote.copyWith(color: AppColors.secondaryLabel),
             ),
           for (var i = 0; i < cards.length; i++)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
-              child: FCard(
+              child: AppCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -776,16 +800,14 @@ class _CardsInput extends StatelessWidget {
                             tr(S.settingsCardN, {
                               'n': PersianFormat.digits(i + 1),
                             }),
-                            style: t.typography.body.sm,
+                            style: AppText.subheadline,
                           ),
                         ),
-                        FButton.icon(
-                          variant: FButtonVariant.ghost,
+                        AppIconButton(
+                          icon: AppIcons.trash,
+                          color: AppColors.red,
+                          semanticsLabel: S.delete,
                           onPress: () => onChanged([...cards]..removeAt(i)),
-                          child: const Icon(
-                            FLucideIcons.trash2,
-                            color: AppColors.red,
-                          ),
                         ),
                       ],
                     ),
@@ -812,9 +834,10 @@ class _CardsInput extends StatelessWidget {
                 ),
               ),
             ),
-          FButton(
-            variant: FButtonVariant.outline,
-            prefix: const Icon(FLucideIcons.plus),
+          AppButton(
+            variant: AppButtonVariant.secondary,
+            size: AppButtonSize.medium,
+            prefix: const Icon(AppIcons.plus),
             onPress: () => onChanged([
               ...cards,
               {'bank': '', 'card_number': '', 'holder': ''},
