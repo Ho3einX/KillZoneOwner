@@ -80,6 +80,19 @@ class MoreScreen extends ConsumerWidget {
               ),
             ],
           ),
+          const SectionTitle(S.morePlayerApp),
+          FTileGroup(
+            children: [
+              navTile(
+                context,
+                title: S.releasesTitle,
+                subtitle: S.releasesSubtitle,
+                icon: FLucideIcons.download,
+                iconColor: AppColors.blue,
+                onPress: () => context.push(Routes.appReleases),
+              ),
+            ],
+          ),
           const SectionTitle(S.moreAccount),
           FTileGroup(
             children: [

@@ -49,6 +49,9 @@ abstract final class Labels {
   static const _seasonStatus = {'active': 'فعال', 'archived': 'بایگانی‌شده'};
   static String seasonStatus(String? v) => _pick(_seasonStatus, v);
 
+  static const _platform = {'android': 'اندروید', 'ios': 'iOS'};
+  static String platform(String? v) => _pick(_platform, v);
+
   static const _pushReason = {
     'not_configured': 'Firebase پیکربندی نشده است.',
     'unreadable': 'فایل اعتبارنامه قابل خواندن نیست.',
@@ -122,6 +125,7 @@ abstract final class Labels {
     'audit.view': 'مشاهده گزارش ممیزی',
     'security.view': 'مشاهده رویدادهای امنیتی',
     'settings.manage': 'مدیریت تنظیمات',
+    'app_releases.manage': 'مدیریت نسخه‌های اپلیکیشن',
     'admins.manage': 'مدیریت مدیران',
   };
   static String permission(String code) => permissions[code] ?? code;

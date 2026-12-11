@@ -12,6 +12,13 @@ abstract final class AppConfig {
   /// Version reported to the API as `app_version` on login.
   static const appVersion = '1.0.0';
 
+  /// Android application id of the player app. A release APK must carry it,
+  /// or Android refuses to install it over the existing app.
+  static const playerAppId = String.fromEnvironment(
+    'PLAYER_APP_ID',
+    defaultValue: 'ir.killzone.killzone',
+  );
+
   /// Network timeouts.
   static const connectTimeout = Duration(seconds: 15);
   static const receiveTimeout = Duration(seconds: 30);

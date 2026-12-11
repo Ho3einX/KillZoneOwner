@@ -25,6 +25,7 @@ abstract final class Routes {
   static const rankTiers = '/more/rank-tiers';
   static const seasons = '/more/seasons';
   static const ticketCategories = '/more/ticket-categories';
+  static const appReleases = '/more/app-releases';
   static const profile = '/more/profile';
   static const changePassword = '/more/change-password';
 }

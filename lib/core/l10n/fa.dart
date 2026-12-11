@@ -398,10 +398,97 @@ abstract final class S {
   static const inactive = 'غیرفعال';
   static const active = 'فعال';
 
+  // ── App releases (in-app update) ──────────────────────────────────────────
+  static const releasesTitle = 'به‌روزرسانی اپلیکیشن';
+  static const releasesSubtitle = 'انتشار نسخهٔ جدید برای کاربران';
+  static const releasesIntro =
+      'هر نسخه‌ای که اینجا منتشر شود، در اپلیکیشن کاربران با یادداشت‌های انتشار نمایش داده می‌شود و بدون حذف برنامه، روی نسخهٔ قبلی نصب می‌شود.';
+  static const releasesEmpty = 'هنوز نسخه‌ای منتشر نشده است.';
+  static const releaseCreate = 'انتشار نسخهٔ جدید';
+  static const releaseEdit = 'ویرایش نسخه';
+  static const releaseLatest = 'آخرین نسخه';
+  static const releasePublished = 'منتشرشده';
+  static const releaseDraft = 'پیش‌نویس';
+  static const releaseMandatory = 'اجباری';
+  static const releaseOptional = 'اختیاری';
+  static const releaseBuild = 'ساخت {build}';
+  static const releaseMinBuildTag = 'حداقل ساخت {build}';
+  static const releasePlatform = 'سیستم‌عامل';
+  static const releaseApkSection = 'فایل APK';
+  static const releaseApkPick = 'انتخاب فایل APK';
+  static const releaseApkReplace = 'انتخاب فایل دیگر';
+  static const releaseApkReading = 'در حال خواندن فایل…';
+  static const releaseApkHint =
+      'فایل APK امضاشده را انتخاب کنید تا شمارهٔ نسخه، شمارهٔ ساخت، حجم و SHA-256 به‌طور خودکار پر شوند. فایل از این دستگاه ارسال نمی‌شود.';
+  static const releaseApkRead =
+      'اطلاعات از فایل خوانده شد. شمارهٔ ساخت و نسخه مطابق فایل قفل شده‌اند.';
+  static const releaseApkPackage = 'شناسهٔ بسته';
+  static const releaseApkNotZip = 'این فایل یک APK معتبر نیست.';
+  static const releaseApkNoManifest =
+      'فایل AndroidManifest.xml در این APK پیدا نشد.';
+  static const releaseApkUnreadable =
+      'اطلاعات نسخه از این APK خوانده نشد؛ شمارهٔ ساخت و نسخه را دستی وارد کنید.';
+  static const releaseApkWrongPackage =
+      'شناسهٔ بستهٔ این فایل ({found}) با اپلیکیشن کاربران ({expected}) یکی نیست و روی آن نصب نمی‌شود.';
+  static const releaseApkBuildMismatch =
+      'شمارهٔ ساخت این فایل ({found}) با شمارهٔ ساخت این نسخه ({expected}) یکی نیست.';
+  static const releaseVersionSection = 'نسخه';
+  static const releaseVersionName = 'شمارهٔ نسخه';
+  static const releaseVersionNameHint = 'مثلاً 1.4.0';
+  static const releaseVersionNameDesc =
+      'همان نسخه‌ای که به کاربران نمایش داده می‌شود.';
+  static const releaseBuildNumber = 'شمارهٔ ساخت (versionCode)';
+  static const releaseBuildNumberHint = 'مثلاً 14';
+  static const releaseBuildNumberDesc =
+      'باید از نسخهٔ نصب‌شده بزرگ‌تر باشد و پس از ثبت قابل تغییر نیست.';
+  static const releaseBuildNotNewer =
+      'شمارهٔ ساخت باید بزرگ‌تر از آخرین نسخه ({build}) باشد تا کاربران آن را دریافت کنند.';
+  static const releaseDownloadSection = 'لینک دانلود';
+  static const releaseDownloadUrl = 'لینک https فایل APK';
+  static const releaseDownloadUrlDesc =
+      'همین فایل را روی هاست یا CDN بارگذاری کنید و لینک مستقیم https آن را اینجا وارد کنید.';
+  static const releaseFileSize = 'حجم فایل (بایت)';
+  static const releaseSha256 = 'SHA-256';
+  static const releaseSha256Desc =
+      'اپلیکیشن کاربران فایلی را که با این مقدار نخواند نصب نمی‌کند.';
+  static const releaseNotesSection = 'یادداشت‌های انتشار';
+  static const releaseTitle = 'عنوان';
+  static const releaseTitleHint = 'مثلاً بهبود سرعت و رفع اشکال';
+  static const releaseNotes = 'چه چیزهایی تغییر کرده است';
+  static const releaseNotesHint = 'هر تغییر را در یک خط بنویسید.';
+  static const releaseRulesSection = 'اجباری بودن';
+  static const releaseIsMandatory = 'به‌روزرسانی اجباری';
+  static const releaseIsMandatoryDesc =
+      'همهٔ کاربرانی که نسخهٔ قدیمی‌تری دارند، تا نصب این نسخه نمی‌توانند از برنامه استفاده کنند.';
+  static const releaseMinSupported = 'حداقل ساخت پشتیبانی‌شده';
+  static const releaseMinSupportedHint = 'خالی = بدون حداقل';
+  static const releaseMinSupportedDesc =
+      'کاربرانی که شمارهٔ ساختشان کمتر از این عدد است، باید به‌روزرسانی کنند؛ بقیه می‌توانند آن را به بعد موکول کنند.';
+  static const releaseMinTooHigh =
+      'حداقل ساخت نمی‌تواند بیشتر از شمارهٔ ساخت همین نسخه باشد.';
+  static const releasePublishNow = 'انتشار برای کاربران';
+  static const releasePublishNowDesc =
+      'اگر خاموش باشد، نسخه به‌صورت پیش‌نویس ذخیره می‌شود و کاربران آن را نمی‌بینند.';
+  static const releaseSubmit = 'انتشار نسخه';
+  static const releaseSaveDraft = 'ذخیرهٔ پیش‌نویس';
+  static const releaseArchive = 'بایگانی نسخه';
+  static const releaseArchiveBody =
+      'این نسخه دیگر به هیچ کاربری پیشنهاد نمی‌شود. این کار برگشت‌پذیر نیست.';
+  static const releaseMandatoryConfirmTitle = 'انتشار به‌روزرسانی اجباری';
+  static const releaseMandatoryConfirmBody =
+      'کاربران نسخه‌های قدیمی‌تر تا این نسخه را نصب نکنند، نمی‌توانند از برنامه استفاده کنند. پیش از انتشار مطمئن شوید لینک دانلود درست کار می‌کند.';
+  static const releasePublishedAt = 'زمان انتشار';
+  static const releaseNoChanges = 'تغییری برای ذخیره وجود ندارد.';
+  static const vVersionName =
+      'فقط عدد، حروف انگلیسی و نویسه‌های . - + مجاز است.';
+  static const vHttpsUrl = 'یک لینک معتبر که با https:// شروع شود وارد کنید.';
+  static const vSha256 = 'SHA-256 باید ۶۴ نویسهٔ هگزادسیمال باشد.';
+
   // ── More ──────────────────────────────────────────────────────────────────
   static const moreTitle = 'بیشتر';
   static const moreCompetition = 'رقابت';
   static const moreSupport = 'پشتیبانی';
+  static const morePlayerApp = 'اپلیکیشن کاربران';
   static const moreAccount = 'حساب من';
   static const moreAbout = 'درباره';
   static const appVersion = 'نسخه برنامه';

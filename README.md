@@ -23,7 +23,7 @@ it calls only documented endpoints and never invents one.
   Android SDK for Android, Xcode for iOS.
 
 Main packages: `forui` (UI kit), `go_router`, `flutter_riverpod` 3, `dio`,
-`flutter_secure_storage`, `shamsi_date`, `uuid`, `intl`. Tests use
+`flutter_secure_storage`, `shamsi_date`, `uuid`, `intl`, and `file_picker`, `archive`, `crypto` for reading release APKs. Tests use
 `flutter_test` (and `mocktail` is available).
 
 ## Setup
@@ -207,6 +207,34 @@ All paths are relative to `API_BASE_URL` (`…/api/v1`).
 | More › Ticket categories | `GET /owner/ticket-categories` |
 | More › Ticket categories (create) | `POST /owner/ticket-categories` |
 | More › Ticket categories (update) | `PATCH /owner/ticket-categories/{id}` |
+
+### Player app releases (in-app update)
+
+| Screen | Endpoint |
+| --- | --- |
+| More › App update (list, platform filter, pages) | `GET /admin/app-releases` |
+| More › App update › New release | `POST /admin/app-releases` |
+| More › App update › Edit / publish / unpublish / make mandatory | `PATCH /admin/app-releases/{id}` |
+| More › App update › Archive | `DELETE /admin/app-releases/{id}` |
+
+These are the releases the player app's updater reads from
+`GET /app/update`. To ship an update:
+
+1. Build the player APK with a higher `versionCode`, signed with the same
+   keystore as the installed app.
+2. Upload the APK to your host or CDN (https).
+3. In **More › App update › +**, pick the same APK on this device. The console
+   reads its `package`, `versionCode` and `versionName` from the manifest and
+   computes `file_size` and `sha256`; the file itself is not sent anywhere.
+   An APK whose package is not `PLAYER_APP_ID` (default
+   `ir.killzone.killzone`, override with
+   `--dart-define=PLAYER_APP_ID=...`) is refused, because Android would not
+   install it over the player app.
+4. Paste the https link, write the release notes, choose **Mandatory** (every
+   older build must update) and/or a **minimum supported build** (only builds
+   below it must update), and publish, or save it as a draft.
+
+Without an APK (for example on iOS), every field can be filled by hand.
 
 **Rank tiers prefill.** There is no `GET /owner/rank-tiers`; the Rank tiers
 editor prefills from the public read endpoint `GET /rankings/tiers` and saves
